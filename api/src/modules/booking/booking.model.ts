@@ -1,4 +1,5 @@
 import { ObjectId } from "mongodb";
+import { db } from "../../config/db.ts";
 
 export type BookingStatus =
   | "PENDING_PAYMENT"
@@ -44,3 +45,5 @@ export interface Booking {
   createdAt: string;
   updatedAt: string;
 }
+
+export const bookingCollection = db.collection<Booking>("bookings");
