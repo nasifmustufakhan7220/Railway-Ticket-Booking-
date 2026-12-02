@@ -1,7 +1,6 @@
-import express, { type Request, type Response } from 'express';
+import { Router } from 'express';
+import availabilityController from './availability.controller.ts';
 
-export const availabilityRouter = express.Router();
+export const availabilityRouter = Router();
 
-availabilityRouter.get('/events', (req: Request, res: Response) => {
-  res.send('events');
-});
+availabilityRouter.get('/', availabilityController.getAllAvailabilities);
