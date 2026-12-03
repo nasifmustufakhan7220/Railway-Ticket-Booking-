@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Bitter, Libre_Franklin, Noto_Sans_Bengali } from "next/font/google"
 
 import "./globals.css"
+import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
@@ -48,9 +49,9 @@ export default function RootLayout({
     >
       <body>
         <ThemeProvider>
-          
           <SiteHeader />
           {children}
+          <SiteFooter />
         </ThemeProvider>
       </body>
     </html>
