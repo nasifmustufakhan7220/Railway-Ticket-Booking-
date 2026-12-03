@@ -5,7 +5,6 @@ import "./globals.css"
 import { SiteHeader } from "@/components/site-header"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
-import Link from "next/link"
 
 const bitter = Bitter({
   subsets: ["latin"],
@@ -49,12 +48,7 @@ export default function RootLayout({
     >
       <body>
         <ThemeProvider>
-          <Link
-            href="#main-content"
-            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-60 focus:inline-flex focus:h-11 focus:items-center focus:rounded-md focus:bg-rail-forest focus:px-4 focus:font-ui focus:text-sm focus:font-medium focus:text-rail-cream focus:outline-2 focus:outline-offset-2 focus:outline-rail-cream"
-          >
-            Skip to content
-          </Link>
+          
           <SiteHeader />
           {children}
         </ThemeProvider>
