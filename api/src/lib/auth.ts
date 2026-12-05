@@ -3,8 +3,10 @@ import { betterAuth } from 'better-auth';
 import { mongodbAdapter } from '@better-auth/mongo-adapter';
 import { db, client } from '../config/db.ts';
 
-const trustedOrigins = (
-  process.env.NEXT_PUBLIC_BETTER_AUTH_URL ?? 'http://localhost:3000'
+export const trustedOrigins = (
+  process.env.TRUSTED_ORIGINS ??
+  process.env.NEXT_PUBLIC_BETTER_AUTH_URL ??
+  'http://localhost:3000'
 )
   .split(',')
   .map((origin) => origin.trim())
@@ -12,7 +14,7 @@ const trustedOrigins = (
 
 export const auth = betterAuth({
   appName: "Railway Express",
-  baseURL: process.env.NEXT_PUBLIC_BETTER_AUTH_URL ?? "http://localhost:3000",
+  baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:5000",
   trustedOrigins,
   database: mongodbAdapter(db,{client}),
   emailAndPassword: {

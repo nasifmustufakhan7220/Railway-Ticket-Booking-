@@ -4,7 +4,8 @@ import { auth } from "../../api/src/lib/auth";
 
 
 export const authClient = createAuthClient({
-  baseURL: process.env.NEXT_PUBLIC_BETTER_AUTH_URL,
+  baseURL:
+    process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000",
   plugins: [inferAdditionalFields<typeof auth>()],
 });
 

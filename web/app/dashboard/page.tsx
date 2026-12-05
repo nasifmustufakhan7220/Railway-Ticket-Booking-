@@ -1,110 +1,122 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { redirect } from "next/navigation"
-import { ArrowLeft, ShieldCheck } from "lucide-react"
-
-import { UserAvatar, getDisplayName } from "@/components/site/user-avatar"
-import { buttonVariants } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
-import { getSession } from "@/lib/server-auth"
+import {
+  ArrowRight,
+  ShieldAlert,
+  Ticket,
+  TrainFront,
+  Users,
+  type LucideIcon,
+} from "lucide-react"
 
 export const metadata: Metadata = {
   title: "Dashboard — Bangladesh Railway",
-  description: "Your passenger account overview.",
+  description: "Admin and operations overview.",
 }
 
-export default async function DashboardPage() {
-  const session = await getSession();
-  
-  if (!session) {
-    redirect("/login")
-  }
-  
-  const { user } = session
-  console.log(user);
-  const displayName = getDisplayName(user)
-  const firstName = displayName.split(/\s+/)[0]
+type ModuleCard = {
+  href: string
+  title: string
+  description: string
+  icon: LucideIcon
+}
 
+const modules: ModuleCard[] = [
+  {
+    href: "/dashboard/users",
+    title: "Users & roles",
+    description:
+      "Review accounts and assign Passenger, Operator, or Admin roles.",
+    icon: Users,
+  },
+  {
+    href: "/dashboard/trains",
+    title: "Trains",
+    description: "Create trains and update schedules and fares.",
+    icon: TrainFront,
+  },
+  {
+    href: "/dashboard/bookings",
+    title: "Bookings",
+    description: "View booking records across all passengers.",
+    icon: Ticket,
+  },
+]
+
+export default function DashboardPage() {
   return (
-    <main
-      id="main-content"
-      className="min-h-[calc(100svh-69px)] bg-rail-cream font-ui text-rail-ink lg:min-h-[calc(100svh-79px)]"
-    >
-      <div className="mx-auto w-full max-w-310 px-5 py-12 sm:px-8 sm:py-16 lg:py-20">
-        <p className="flex items-center gap-2.5 text-[0.75rem] font-semibold tracking-[0.16em] text-rail-green/80 uppercase">
-          <span aria-hidden="true" className="h-px w-8 bg-rail-green/40" />
-          Passenger dashboard
+    <div className="space-y-6">
+      <div>
+        <p className="text-[0.6875rem] font-semibold tracking-[0.16em] text-rail-green/75 uppercase">
+          Overview
         </p>
-
-        <h1 className="mt-4 font-display text-3xl font-semibold tracking-[-0.02em] text-rail-forest sm:text-4xl">
-          Welcome back, {firstName}
+        <h1 className="mt-2 font-display text-3xl font-semibold tracking-[-0.02em] text-rail-forest sm:text-4xl">
+          Railway operations
         </h1>
-
-        <p className="mt-3 max-w-xl text-[0.9375rem] leading-7 text-rail-ink/70">
-          This is your account overview. The details below come from your
-          signed-in Bangladesh Railway account.
+        <p className="mt-3 max-w-2xl text-[0.9375rem] leading-7 text-rail-ink/70">
+          Use this dashboard to manage accounts, trains, and bookings. Pick a
+          section below or from the sidebar to get started.
         </p>
-
-        <div className="mt-10 max-w-2xl">
-          <section
-            aria-labelledby="account-heading"
-            className="rounded-2xl border border-rail-forest/12 bg-white/60 p-6 shadow-[0_24px_60px_-42px_rgba(16,61,48,0.5)] sm:p-8"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2
-                  id="account-heading"
-                  className="font-display text-xl font-semibold text-rail-forest"
-                >
-                  Account details
-                </h2>
-                <p className="mt-1 text-sm text-rail-ink/60">
-                  Your Bangladesh Railway account
-                </p>
-              </div>
-
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-rail-green/10 px-2.5 py-1 text-xs font-medium text-rail-green">
-                <ShieldCheck
-                  aria-hidden="true"
-                  className="size-3.5"
-                  strokeWidth={2}
-                />
-                Signed in
-              </span>
-            </div>
-
-            <div className="mt-6 flex items-center gap-4 border-t border-rail-forest/10 pt-6">
-              <UserAvatar user={user} className="size-14 text-sm" />
-
-              <div className="min-w-0">
-                <p className="truncate text-base font-semibold text-rail-forest">
-                  {displayName}
-                </p>
-                <p className="truncate text-sm text-rail-ink/65">
-                  {user.email}
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-7">
-              <Link
-                href="/"
-                className={cn(
-                  buttonVariants({ variant: "outline" }),
-                  "h-11 gap-2 rounded-md border-rail-forest/20 bg-transparent px-4 font-ui text-[0.9375rem] font-medium text-rail-forest hover:bg-rail-forest/4 hover:text-rail-forest"
-                )}
-              >
-                <ArrowLeft
-                  aria-hidden="true"
-                  className="size-4"
-                  strokeWidth={1.75}
-                />
-                Back to home
-              </Link>
-            </div>
-          </section>
-        </div>
       </div>
-    </main>
+
+      <div className="flex items-start gap-3 rounded-xl border border-rail-orange/25 bg-rail-orange/[0.07] px-4 py-3 text-sm leading-6 text-rail-ink/75">
+        <ShieldAlert
+          aria-hidden="true"
+          className="mt-0.5 size-4 shrink-0 text-rail-orange"
+          strokeWidth={1.9}
+        />
+        <p>
+          Access controls are not enforced yet. Sign-in and role-based
+          protection will be added in a future update.
+        </p>
+      </div>
+
+      <section aria-labelledby="modules-heading" className="space-y-4">
+        <h2
+          id="modules-heading"
+          className="font-display text-xl font-semibold text-rail-forest"
+        >
+          Management areas
+        </h2>
+
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {modules.map((module) => {
+            const Icon = module.icon
+
+            return (
+              <li key={module.href}>
+                <Link
+                  href={module.href}
+                  className="group flex h-full flex-col rounded-2xl border border-rail-forest/12 bg-white/60 p-5 transition-colors hover:border-rail-forest/25 hover:bg-white/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rail-green"
+                >
+                  <span className="inline-flex size-10 items-center justify-center rounded-xl bg-rail-green/10 text-rail-green">
+                    <Icon
+                      aria-hidden="true"
+                      className="size-5"
+                      strokeWidth={1.75}
+                    />
+                  </span>
+
+                  <span className="mt-4 flex items-center justify-between gap-3">
+                    <span className="font-display text-lg font-semibold text-rail-forest">
+                      {module.title}
+                    </span>
+                    <ArrowRight
+                      aria-hidden="true"
+                      className="size-4 text-rail-forest/40 transition-transform group-hover:translate-x-0.5 group-hover:text-rail-forest"
+                      strokeWidth={1.9}
+                    />
+                  </span>
+
+                  <span className="mt-1 text-sm leading-6 text-rail-ink/65">
+                    {module.description}
+                  </span>
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+    </div>
   )
 }
