@@ -1,27 +1,32 @@
 import Link from "next/link"
-import { Ticket } from "lucide-react"
+import { LayoutDashboard, LogOut, Ticket } from "lucide-react"
 import { AnimatePresence, motion } from "motion/react"
 
 import { buttonVariants } from "@/components/ui/button"
 import { EASE } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
+import { UserAvatar, getDisplayName, type SessionUser } from "../user-avatar"
 import { NAV_ITEMS, isActivePath } from "./navigation"
-import {
-  bookButtonClass,
-  focusRing,
-  outlineButtonClass,
-} from "./styles"
+import { bookButtonClass, focusRing, outlineButtonClass } from "./styles"
 
 export function MobileNav({
   open,
   pathname,
   reduceMotion,
+  user,
+  isPending,
+  isSigningOut,
+  onSignOut,
   onNavigate,
 }: {
   open: boolean
   pathname: string
   reduceMotion: boolean | null
+  user: SessionUser | null
+  isPending: boolean
+  isSigningOut: boolean
+  onSignOut: () => void
   onNavigate: () => void
 }) {
   return (
@@ -30,9 +35,7 @@ export function MobileNav({
         <motion.div
           id="mobile-navigation"
           key="mobile-navigation"
-          initial={
-            reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }
-          }
+          initial={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
           animate={{ height: "auto", opacity: 1 }}
           exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
           transition={
@@ -54,9 +57,7 @@ export function MobileNav({
                   return (
                     <motion.li
                       key={item.href}
-                      initial={
-                        reduceMotion ? false : { opacity: 0, y: -4 }
-                      }
+                      initial={reduceMotion ? false : { opacity: 0, y: -4 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={
                         reduceMotion
@@ -94,6 +95,40 @@ export function MobileNav({
             </nav>
 
             <div className="mt-5 grid gap-2.5 sm:hidden">
+              {isPending ? (
+                <div
+                  aria-hidden="true"
+                  className="h-16 animate-pulse rounded-xl bg-rail-forest/6"
+                />
+              ) : user ? (
+                <>
+                  <div className="flex items-center gap-3 rounded-xl border border-rail-forest/12 px-3.5 py-3">
+                    <UserAvatar user={user} className="size-10" />
+                    <div className="min-w-0">
+                      <p className="truncate font-ui text-sm font-semibold text-rail-forest">
+                        {getDisplayName(user)}
+                      </p>
+                      <p className="truncate font-ui text-xs text-rail-ink/65">
+                        {user.email}
+                      </p>
+                    </div>
+                  </div>
+
+                  <Link
+                    href="/dashboard"
+                    onClick={onNavigate}
+                    className={cn(
+                      buttonVariants({ variant: "outline" }),
+                      outlineButtonClass,
+                      "w-full gap-2"
+                    )}
+                  >
+                    <LayoutDashboard aria-hidden="true" strokeWidth={1.75} />
+                    Dashboard
+                  </Link>
+                </>
+              ) : null}
+
               <Link
                 href="/book"
                 onClick={onNavigate}
@@ -103,17 +138,36 @@ export function MobileNav({
                 Book Tickets
               </Link>
 
-              <Link
-                href="/login"
-                onClick={onNavigate}
-                className={cn(
-                  buttonVariants({ variant: "outline" }),
-                  outlineButtonClass,
-                  "w-full"
-                )}
-              >
-                Login
-              </Link>
+              {isPending ? null : user ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSignOut()
+                    onNavigate()
+                  }}
+                  disabled={isSigningOut}
+                  className={cn(
+                    buttonVariants({ variant: "outline" }),
+                    outlineButtonClass,
+                    "w-full gap-2 border-destructive/25 text-destructive hover:bg-destructive/[0.07] hover:text-destructive disabled:opacity-60"
+                  )}
+                >
+                  <LogOut aria-hidden="true" strokeWidth={1.75} />
+                  {isSigningOut ? "Signing out…" : "Sign out"}
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  onClick={onNavigate}
+                  className={cn(
+                    buttonVariants({ variant: "outline" }),
+                    outlineButtonClass,
+                    "w-full"
+                  )}
+                >
+                  Login
+                </Link>
+              )}
             </div>
           </div>
         </motion.div>

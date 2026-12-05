@@ -1,7 +1,7 @@
 export const NAV_ITEMS = [
   { label: "Home", href: "/" },
-  { label: "Train Routes", href: "/routes" },
-  { label: "My Bookings", href: "/bookings" },
+  { label: "Find trains", href: "/routes" },
+  { label: "Your route", href: "/bookings" },
 ] as const
 
 export function isActivePath(pathname: string, href: string) {

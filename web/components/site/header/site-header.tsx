@@ -3,10 +3,13 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useStore } from "better-auth/react"
 import { Menu, Ticket, X } from "lucide-react"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 
+import { useSignOut } from "@/components/site/use-sign-out"
 import { buttonVariants } from "@/components/ui/button"
+import { authClient } from "@/lib/auth-client"
 import { EASE } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
@@ -14,12 +17,16 @@ import { DesktopNav } from "./desktop-nav"
 import { HeaderBrand } from "./header-brand"
 import { MobileNav } from "./mobile-nav"
 import { bookButtonClass, focusRing } from "./styles"
+import { UserMenu } from "./user-menu"
 
 export function SiteHeader() {
   const pathname = usePathname()
   const prefersReducedMotion = useReducedMotion()
   const [menuOpen, setMenuOpen] = useState(false)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const { data: session, isPending } = useStore(authClient.useSession)
+  const { isSigningOut, signOut } = useSignOut()
+  const user = session?.user
 
   useEffect(() => {
     if (!menuOpen) {
@@ -59,22 +66,9 @@ export function SiteHeader() {
       <div className="mx-auto grid h-17 w-full max-w-310 grid-cols-[1fr_auto] items-center gap-4 px-5 sm:px-8 lg:h-19.5 lg:grid-cols-[1fr_auto_1fr]">
         <HeaderBrand />
 
-        <DesktopNav
-          pathname={pathname}
-          reduceMotion={prefersReducedMotion}
-        />
+        <DesktopNav pathname={pathname} reduceMotion={prefersReducedMotion} />
 
         <div className="flex items-center justify-end gap-2 sm:gap-2.5">
-          <Link
-            href="/login"
-            className={cn(
-              "hidden h-11 items-center rounded-md px-3.5 font-ui text-[0.9375rem] font-medium text-rail-ink/75 transition-colors hover:text-rail-forest sm:inline-flex",
-              focusRing
-            )}
-          >
-            Login
-          </Link>
-
           <Link
             href="/book"
             className={cn(
@@ -86,6 +80,31 @@ export function SiteHeader() {
             <Ticket aria-hidden="true" strokeWidth={1.75} />
             Book Tickets
           </Link>
+
+          {isPending ? (
+            <span
+              aria-hidden="true"
+              className="hidden h-11 w-24 animate-pulse rounded-md bg-rail-forest/6 sm:block"
+            />
+          ) : user ? (
+            <div className="hidden sm:block">
+              <UserMenu
+                user={user}
+                onSignOut={signOut}
+                isSigningOut={isSigningOut}
+              />
+            </div>
+          ) : (
+            <Link
+              href="/login"
+              className={cn(
+                "hidden h-11 items-center rounded-md px-3.5 font-ui text-[0.9375rem] font-medium text-rail-ink/75 transition-colors hover:text-rail-forest sm:inline-flex",
+                focusRing
+              )}
+            >
+              Login
+            </Link>
+          )}
 
           <button
             ref={menuButtonRef}
@@ -148,6 +167,10 @@ export function SiteHeader() {
         open={menuOpen}
         pathname={pathname}
         reduceMotion={prefersReducedMotion}
+        user={user ?? null}
+        isPending={isPending}
+        isSigningOut={isSigningOut}
+        onSignOut={signOut}
         onNavigate={() => setMenuOpen(false)}
       />
     </motion.header>
