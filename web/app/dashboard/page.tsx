@@ -1,13 +1,12 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { ArrowLeft, ShieldCheck } from "lucide-react"
 
 import { UserAvatar, getDisplayName } from "@/components/site/user-avatar"
 import { buttonVariants } from "@/components/ui/button"
-import { auth } from "@/lib/auth"
 import { cn } from "@/lib/utils"
+import { getSession } from "@/lib/server-auth"
 
 export const metadata: Metadata = {
   title: "Dashboard — Bangladesh Railway",
@@ -15,7 +14,7 @@ export const metadata: Metadata = {
 }
 
 export default async function DashboardPage() {
-  const session = await auth.api.getSession({ headers: await headers() })
+  const session = await getSession();
   
   if (!session) {
     redirect("/login")

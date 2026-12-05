@@ -1,7 +1,7 @@
 import { MongoClient } from 'mongodb';
 import 'dotenv/config';
 
-const client = new MongoClient(`mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.vwk5wcf.mongodb.net/`);
+export const client = new MongoClient(`mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.vwk5wcf.mongodb.net/`);
 
 export async function connectToMongoDB() {
   try {
@@ -13,7 +13,3 @@ export async function connectToMongoDB() {
   }
 }
 export const db = client.db("railwayDB");
-// Call this only when your application terminates
-export async function disconnectFromMongoDB() {
-  await client.close();
-}
