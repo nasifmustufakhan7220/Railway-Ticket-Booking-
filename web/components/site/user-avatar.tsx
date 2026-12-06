@@ -15,7 +15,6 @@ export function getDisplayName(user: Pick<SessionUser, "name" | "email">) {
 function getInitials(user: SessionUser) {
   const source = getDisplayName(user)
   const parts = source.trim().split(/\s+/).filter(Boolean)
-  console.log(parts);
 
   if (parts.length === 0) {
     return ""

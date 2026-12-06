@@ -1,8 +1,11 @@
 import type { Metadata } from "next"
+import { redirect } from "next/navigation"
 import { ShieldAlert, Users } from "lucide-react"
 
 import { RoleForm } from "@/components/dashboard/role-form"
 import { UserAvatar } from "@/components/site/user-avatar"
+import { ROLE_LABELS } from "@/lib/roles"
+import { getSessionUser } from "@/lib/server/session"
 import { listUsers, type DashboardUser } from "@/lib/server/users"
 
 export const metadata: Metadata = {
@@ -12,6 +15,48 @@ export const metadata: Metadata = {
 }
 
 export default async function DashboardUsersPage() {
+  const sessionUser = await getSessionUser()
+
+  if (!sessionUser) {
+    redirect("/login")
+  }
+
+  if (sessionUser.role === "PASSENGER") {
+    return (
+      <div className="space-y-6">
+        <div>
+          <p className="text-[0.6875rem] font-semibold tracking-[0.16em] text-rail-green/75 uppercase">
+            Users &amp; roles
+          </p>
+          <h1 className="mt-2 font-display text-3xl font-semibold tracking-[-0.02em] text-rail-forest sm:text-4xl">
+            Access denied
+          </h1>
+          <p className="mt-3 max-w-2xl text-[0.9375rem] leading-7 text-rail-ink/70">
+            This page is available to Operators and Admins only.
+          </p>
+        </div>
+
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-xl border border-destructive/25 bg-destructive/4 px-4 py-3 text-sm leading-6 text-rail-ink/75"
+        >
+          <ShieldAlert
+            aria-hidden="true"
+            className="mt-0.5 size-4 shrink-0 text-destructive"
+            strokeWidth={1.9}
+          />
+          <p>
+            Your account has the {ROLE_LABELS[sessionUser.role]} role, so you
+            cannot view accounts or change roles. Ask an Admin if you need
+            access.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  const canManage = sessionUser.role === "ADMIN"
+
   let users: DashboardUser[] = []
   let loadError: string | null = null
 
@@ -29,23 +74,26 @@ export default async function DashboardUsersPage() {
           Users &amp; roles
         </p>
         <h1 className="mt-2 font-display text-3xl font-semibold tracking-[-0.02em] text-rail-forest sm:text-4xl">
-          Manage account roles
+          {canManage ? "Manage account roles" : "Review account roles"}
         </h1>
         <p className="mt-3 max-w-2xl text-[0.9375rem] leading-7 text-rail-ink/70">
-          Assign each account the Passenger, Operator, or Admin role. Changes
-          are saved to the account immediately.
+          {canManage
+            ? "Assign each account the Passenger, Operator, or Admin role. Changes are saved to the account immediately."
+            : "Review the accounts in this workspace and the role each one holds. Role changes are limited to Admins."}
         </p>
       </div>
 
-      <div className="flex items-start gap-3 rounded-xl border border-rail-orange/25 bg-rail-orange/[0.07] px-4 py-3 text-sm leading-6 text-rail-ink/75">
-        <ShieldAlert
+      <div className="flex items-start gap-3 rounded-xl border border-rail-forest/12 bg-white/60 px-4 py-3 text-sm leading-6 text-rail-ink/70">
+        <Users
           aria-hidden="true"
-          className="mt-0.5 size-4 shrink-0 text-rail-orange"
+          className="mt-0.5 size-4 shrink-0 text-rail-green"
           strokeWidth={1.9}
         />
         <p>
-          This page is open while the dashboard is being built. Admin-only
-          access checks will be added in a future update.
+          Signed in as {sessionUser.name} ({ROLE_LABELS[sessionUser.role]}).{" "}
+          {canManage
+            ? "You can change any account role."
+            : "You can review accounts and roles, but only Admins can change them."}
         </p>
       </div>
 
@@ -96,7 +144,14 @@ export default async function DashboardUsersPage() {
                   </div>
                 </div>
 
-                <RoleForm userId={user.id} role={user.role} />
+                {canManage ? (
+                  <RoleForm userId={user.id} role={user.role} />
+                ) : (
+                  <span className="inline-flex h-10 items-center rounded-lg border border-rail-forest/15 bg-rail-forest/4 px-4 font-ui text-sm font-medium text-rail-forest">
+                    <span className="sr-only">Role: </span>
+                    {ROLE_LABELS[user.role]}
+                  </span>
+                )}
               </li>
             ))}
           </ul>

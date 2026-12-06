@@ -4,12 +4,14 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   LayoutDashboard,
+  Search,
   Ticket,
   TrainFront,
   Users,
   type LucideIcon,
 } from "lucide-react"
 
+import type { Role } from "@/lib/roles"
 import { cn } from "@/lib/utils"
 
 type NavItem = {
@@ -19,32 +21,72 @@ type NavItem = {
   icon: LucideIcon
 }
 
-const items: NavItem[] = [
-  {
-    href: "/dashboard",
-    label: "Overview",
-    description: "Operations summary",
-    icon: LayoutDashboard,
-  },
-  {
-    href: "/dashboard/users",
-    label: "Users & roles",
-    description: "Manage account roles",
-    icon: Users,
-  },
-  {
-    href: "/dashboard/trains",
-    label: "Trains",
-    description: "Schedules and fares",
-    icon: TrainFront,
-  },
-  {
-    href: "/dashboard/bookings",
-    label: "Bookings",
-    description: "All booking records",
-    icon: Ticket,
-  },
-]
+const overview: NavItem = {
+  href: "/dashboard",
+  label: "Overview",
+  description: "Account summary",
+  icon: LayoutDashboard,
+}
+
+const linksByRole: Record<Role, NavItem[]> = {
+  PASSENGER: [
+    overview,
+    {
+      href: "/dashboard/search",
+      label: "Search trains",
+      description: "Find your journey",
+      icon: Search,
+    },
+    {
+      href: "/dashboard/my-bookings",
+      label: "My bookings",
+      description: "Your ticket history",
+      icon: Ticket,
+    },
+  ],
+  OPERATOR: [
+    overview,
+    {
+      href: "/dashboard/users",
+      label: "View users",
+      description: "Accounts and roles",
+      icon: Users,
+    },
+    {
+      href: "/dashboard/trains",
+      label: "Manage trains",
+      description: "Schedules and fares",
+      icon: TrainFront,
+    },
+    {
+      href: "/dashboard/bookings",
+      label: "Bookings",
+      description: "All booking records",
+      icon: Ticket,
+    },
+  ],
+  ADMIN: [
+    overview,
+    {
+      href: "/dashboard/users",
+      label: "Manage users",
+      description: "Accounts and roles",
+      icon: Users,
+    },
+    {
+      href: "/dashboard/trains",
+      label: "All trains",
+      description: "Schedules and fares",
+      icon: TrainFront,
+    },
+    {
+      href: "/dashboard/bookings",
+      label: "All bookings",
+      description: "All booking records",
+      icon: Ticket,
+    },
+  ],
+}
 
 function isActive(pathname: string, href: string) {
   if (href === "/dashboard") {
@@ -54,8 +96,9 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
-export function DashboardNav() {
+export function DashboardNav({ role }: { role: Role }) {
   const pathname = usePathname()
+  const items = linksByRole[role]
 
   return (
     <nav aria-label="Dashboard" className="mt-6">
@@ -65,7 +108,7 @@ export function DashboardNav() {
           const Icon = item.icon
 
           return (
-            <li key={item.href}>
+            <li key={`${item.href}-${item.label}`}>
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}

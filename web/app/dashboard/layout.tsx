@@ -1,8 +1,19 @@
 import type { ReactNode } from "react"
+import { redirect } from "next/navigation"
 
 import { DashboardNav } from "@/components/dashboard/dashboard-nav"
+import { getSessionUser } from "@/lib/server/session"
 
-export default function DashboardLayout({ children }: { children: ReactNode }) {
+export default async function DashboardLayout({
+  children,
+}: {
+  children: ReactNode
+}) {
+  const user = await getSessionUser()
+
+  if (!user) {
+    redirect("/login")
+  }
   return (
     <main
       id="main-content"
@@ -15,14 +26,15 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               Dashboard
             </p>
             <p className="mt-2 font-display text-xl font-semibold tracking-[-0.01em] text-rail-forest">
-              Railway operations
+              {user.role === "PASSENGER" ? "Your account" : "Railway operations"}
             </p>
             <p className="mt-2 text-sm leading-6 text-rail-ink/65">
-              Manage users, trains, and bookings. Access controls will be
-              enforced here in a future update.
+              {user.role === "PASSENGER"
+                ? "Your account area. More passenger features will appear here soon."
+                : "Manage the areas available to your account."}
             </p>
 
-            <DashboardNav />
+            <DashboardNav role={user.role} />
           </aside>
 
           <div className="min-w-0">{children}</div>

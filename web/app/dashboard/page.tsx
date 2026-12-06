@@ -1,17 +1,21 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { redirect } from "next/navigation"
 import {
   ArrowRight,
-  ShieldAlert,
+  Search,
   Ticket,
   TrainFront,
   Users,
   type LucideIcon,
 } from "lucide-react"
 
+import type { Role } from "@/lib/roles"
+import { getSessionUser } from "@/lib/server/session"
+
 export const metadata: Metadata = {
   title: "Dashboard — Bangladesh Railway",
-  description: "Admin and operations overview.",
+  description: "Role-based account and operations overview.",
 }
 
 type ModuleCard = {
@@ -21,29 +25,73 @@ type ModuleCard = {
   icon: LucideIcon
 }
 
-const modules: ModuleCard[] = [
-  {
-    href: "/dashboard/users",
-    title: "Users & roles",
-    description:
-      "Review accounts and assign Passenger, Operator, or Admin roles.",
-    icon: Users,
-  },
-  {
-    href: "/dashboard/trains",
-    title: "Trains",
-    description: "Create trains and update schedules and fares.",
-    icon: TrainFront,
-  },
-  {
-    href: "/dashboard/bookings",
-    title: "Bookings",
-    description: "View booking records across all passengers.",
-    icon: Ticket,
-  },
-]
+const modulesByRole: Record<Role, ModuleCard[]> = {
+  PASSENGER: [
+    {
+      href: "/dashboard/search",
+      title: "Search trains",
+      description: "Find a train and start a booking.",
+      icon: Search,
+    },
+    {
+      href: "/dashboard/my-bookings",
+      title: "My bookings",
+      description: "Review your booking history.",
+      icon: Ticket,
+    },
+  ],
+  OPERATOR: [
+    {
+      href: "/dashboard/users",
+      title: "View users",
+      description: "Review accounts and their roles.",
+      icon: Users,
+    },
+    {
+      href: "/dashboard/trains",
+      title: "Manage trains",
+      description: "Create trains and update schedules and fares.",
+      icon: TrainFront,
+    },
+    {
+      href: "/dashboard/bookings",
+      title: "Bookings",
+      description: "View booking records across all passengers.",
+      icon: Ticket,
+    },
+  ],
+  ADMIN: [
+    {
+      href: "/dashboard/users",
+      title: "Manage users",
+      description: "Create accounts and change roles.",
+      icon: Users,
+    },
+    {
+      href: "/dashboard/trains",
+      title: "All trains",
+      description: "Create trains and update schedules and fares.",
+      icon: TrainFront,
+    },
+    {
+      href: "/dashboard/bookings",
+      title: "All bookings",
+      description: "View booking records across all passengers.",
+      icon: Ticket,
+    },
+  ],
+}
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  const user = await getSessionUser()
+
+  if (!user) {
+    redirect("/login")
+  }
+
+  const modules = modulesByRole[user.role]
+  const isPassenger = user.role === "PASSENGER"
+
   return (
     <div className="space-y-6">
       <div>
@@ -51,23 +99,14 @@ export default function DashboardPage() {
           Overview
         </p>
         <h1 className="mt-2 font-display text-3xl font-semibold tracking-[-0.02em] text-rail-forest sm:text-4xl">
-          Railway operations
+          {isPassenger ? "Your travel overview" : "Railway operations"}
         </h1>
         <p className="mt-3 max-w-2xl text-[0.9375rem] leading-7 text-rail-ink/70">
-          Use this dashboard to manage accounts, trains, and bookings. Pick a
-          section below or from the sidebar to get started.
-        </p>
-      </div>
-
-      <div className="flex items-start gap-3 rounded-xl border border-rail-orange/25 bg-rail-orange/[0.07] px-4 py-3 text-sm leading-6 text-rail-ink/75">
-        <ShieldAlert
-          aria-hidden="true"
-          className="mt-0.5 size-4 shrink-0 text-rail-orange"
-          strokeWidth={1.9}
-        />
-        <p>
-          Access controls are not enforced yet. Sign-in and role-based
-          protection will be added in a future update.
+          {isPassenger
+            ? "Search for a journey or review your bookings. More passenger features will appear here soon."
+            : user.role === "ADMIN"
+              ? "Manage users, trains, and bookings from one place."
+              : "Manage trains and review all bookings from one place."}
         </p>
       </div>
 
@@ -76,7 +115,7 @@ export default function DashboardPage() {
           id="modules-heading"
           className="font-display text-xl font-semibold text-rail-forest"
         >
-          Management areas
+          {isPassenger ? "Your areas" : "Management areas"}
         </h2>
 
         <ul className="grid gap-3 sm:grid-cols-2">

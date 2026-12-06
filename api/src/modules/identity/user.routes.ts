@@ -1,11 +1,19 @@
 import { Router } from "express";
 
+import { requireRole } from "../../middleware/require-role.ts";
 import userController from "./user.controller.ts";
 
 export const adminUserRouter = Router();
 
-// Access control is intentionally deferred while the dashboard is being
-// built. These routes must be restricted to ADMIN before release.
-adminUserRouter.get("/", userController.getAllUsers);
+// Operators may review the account list. Only Admins may change roles.
+adminUserRouter.get(
+  "/",
+  requireRole("ADMIN", "OPERATOR"),
+  userController.getAllUsers,
+);
 
-adminUserRouter.patch("/:userId/role", userController.updateUserRole);
+adminUserRouter.patch(
+  "/:userId/role",
+  requireRole("ADMIN"),
+  userController.updateUserRole,
+);

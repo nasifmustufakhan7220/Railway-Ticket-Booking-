@@ -1,0 +1,28 @@
+import type { Metadata } from "next"
+
+export const metadata: Metadata = {
+  title: "Search trains — Dashboard",
+}
+
+export default function DashboardSearchPage() {
+  return (
+    <div className="space-y-4">
+      <div>
+        <p className="text-[0.6875rem] font-semibold tracking-[0.16em] text-rail-green/75 uppercase">
+          Search trains
+        </p>
+        <h1 className="mt-2 font-display text-3xl font-semibold tracking-[-0.02em] text-rail-forest">
+          Train search
+        </h1>
+        <p className="mt-3 max-w-2xl text-[0.9375rem] leading-7 text-rail-ink/70">
+          Train search and booking will be implemented here. This page is a
+          placeholder.
+        </p>
+      </div>
+
+      <div className="rounded-2xl border border-dashed border-rail-forest/20 bg-white/40 px-6 py-10 text-sm text-rail-ink/60">
+        No search tools yet.
+      </div>
+    </div>
+  )
+}
