@@ -3,7 +3,6 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 import {
   ArrowRight,
-  Search,
   Ticket,
   TrainFront,
   Users,
@@ -27,12 +26,6 @@ type ModuleCard = {
 
 const modulesByRole: Record<Role, ModuleCard[]> = {
   PASSENGER: [
-    {
-      href: "/dashboard/search",
-      title: "Search trains",
-      description: "Find a train and start a booking.",
-      icon: Search,
-    },
     {
       href: "/dashboard/my-bookings",
       title: "My bookings",
@@ -103,7 +96,7 @@ export default async function DashboardPage() {
         </h1>
         <p className="mt-3 max-w-2xl text-[0.9375rem] leading-7 text-rail-ink/70">
           {isPassenger
-            ? "Search for a journey or review your bookings. More passenger features will appear here soon."
+            ? "Review your bookings. Use the Find trains link in the header to search for a journey."
             : user.role === "ADMIN"
               ? "Manage users, trains, and bookings from one place."
               : "Manage trains and review all bookings from one place."}

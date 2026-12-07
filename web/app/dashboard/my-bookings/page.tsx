@@ -1,10 +1,19 @@
 import type { Metadata } from "next"
+import { redirect } from "next/navigation"
+
+import { getSessionUser } from "@/lib/server/session"
 
 export const metadata: Metadata = {
   title: "My bookings — Dashboard",
 }
 
-export default function DashboardMyBookingsPage() {
+export default async function DashboardMyBookingsPage() {
+  const user = await getSessionUser()
+
+  if (!user || user.role !== "PASSENGER") {
+    redirect("/login")
+  }
+
   return (
     <div className="space-y-4">
       <div>

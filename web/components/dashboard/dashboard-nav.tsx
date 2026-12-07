@@ -4,7 +4,6 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   LayoutDashboard,
-  Search,
   Ticket,
   TrainFront,
   Users,
@@ -31,12 +30,6 @@ const overview: NavItem = {
 const linksByRole: Record<Role, NavItem[]> = {
   PASSENGER: [
     overview,
-    {
-      href: "/dashboard/search",
-      label: "Search trains",
-      description: "Find your journey",
-      icon: Search,
-    },
     {
       href: "/dashboard/my-bookings",
       label: "My bookings",

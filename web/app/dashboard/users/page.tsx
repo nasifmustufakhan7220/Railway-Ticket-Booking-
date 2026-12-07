@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
-import { ShieldAlert, Users } from "lucide-react"
+import { Users } from "lucide-react"
 
 import { RoleForm } from "@/components/dashboard/role-form"
 import { UserAvatar } from "@/components/site/user-avatar"
@@ -17,42 +17,8 @@ export const metadata: Metadata = {
 export default async function DashboardUsersPage() {
   const sessionUser = await getSessionUser()
 
-  if (!sessionUser) {
+  if (!sessionUser || sessionUser.role === "PASSENGER") {
     redirect("/login")
-  }
-
-  if (sessionUser.role === "PASSENGER") {
-    return (
-      <div className="space-y-6">
-        <div>
-          <p className="text-[0.6875rem] font-semibold tracking-[0.16em] text-rail-green/75 uppercase">
-            Users &amp; roles
-          </p>
-          <h1 className="mt-2 font-display text-3xl font-semibold tracking-[-0.02em] text-rail-forest sm:text-4xl">
-            Access denied
-          </h1>
-          <p className="mt-3 max-w-2xl text-[0.9375rem] leading-7 text-rail-ink/70">
-            This page is available to Operators and Admins only.
-          </p>
-        </div>
-
-        <div
-          role="alert"
-          className="flex items-start gap-3 rounded-xl border border-destructive/25 bg-destructive/4 px-4 py-3 text-sm leading-6 text-rail-ink/75"
-        >
-          <ShieldAlert
-            aria-hidden="true"
-            className="mt-0.5 size-4 shrink-0 text-destructive"
-            strokeWidth={1.9}
-          />
-          <p>
-            Your account has the {ROLE_LABELS[sessionUser.role]} role, so you
-            cannot view accounts or change roles. Ask an Admin if you need
-            access.
-          </p>
-        </div>
-      </div>
-    )
   }
 
   const canManage = sessionUser.role === "ADMIN"

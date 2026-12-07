@@ -16,7 +16,6 @@ export function getApiUrl(path: string) {
  */
 export async function getCookieHeader() {
   const cookieStore = await cookies()
-  console.log("cookieStore", cookieStore.toString())
 
   return cookieStore.toString()
 }

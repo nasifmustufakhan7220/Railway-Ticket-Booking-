@@ -10,7 +10,6 @@ export type DashboardUser = {
 
 export async function listUsers(): Promise<DashboardUser[]> {
   const cookie = await getCookieHeader()
-  console.log("cookie", cookie)
   const response = await fetch(getApiUrl("/api/v1/admin/users"), {
     headers: { cookie },
     cache: "no-store",
