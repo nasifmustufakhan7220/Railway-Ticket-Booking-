@@ -115,7 +115,41 @@ const createTrain = async (req: Request, res: Response) => {
   }
 };
 
+const acceptTrain = async (req: Request, res: Response) => {
+  const trainId = req.params.trainId;
+
+  if (typeof trainId !== "string" || !trainId.trim()) {
+    sendError(res, 400, "VALIDATION_ERROR", "Invalid train id.");
+    return;
+  }
+
+  try {
+    const result = await trainService.acceptTrain(trainId);
+
+    if (!result.ok) {
+      if (result.reason === "NOT_FOUND") {
+        sendError(res, 404, "NOT_FOUND", "Train not found.");
+        return;
+      }
+
+      sendError(
+        res,
+        409,
+        "TRAIN_NOT_PENDING",
+        "This train has already been accepted.",
+      );
+      return;
+    }
+
+    res.send({ data: result.train });
+  } catch (error) {
+    console.error("Failed to accept train:", error);
+    sendError(res, 500, "INTERNAL_ERROR", "Unable to accept the train.");
+  }
+};
+
 export default {
   getAllTrains,
   createTrain,
+  acceptTrain,
 };

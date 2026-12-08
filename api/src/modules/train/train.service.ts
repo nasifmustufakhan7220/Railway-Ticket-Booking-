@@ -1,3 +1,5 @@
+import { ObjectId } from "mongodb";
+
 import { trainCollection, type Train } from "./train.model.ts";
 
 export type CreateTrainInput = {
@@ -14,6 +16,10 @@ export type TrainOperator = {
   operatorName: string;
   operatorEmail: string;
 };
+
+export type AcceptTrainResult =
+  | { ok: true; train: Train }
+  | { ok: false; reason: "NOT_FOUND" | "NOT_PENDING" };
 
 const loadAllTrains = async (): Promise<Train[]> => {
   return trainCollection.find().toArray();
@@ -50,7 +56,45 @@ const createTrain = async (input: CreateTrainInput,operator: TrainOperator,): Pr
   return { ...train, _id: result.insertedId };
 };
 
+/**
+ * Approves a pending train. The conditional filter makes the status change
+ * atomic: only a train that is still PENDING can become ACCEPTED, so two
+ * admins clicking at the same time cannot both approve it.
+ */
+const acceptTrain = async (trainId: string): Promise<AcceptTrainResult> => {
+  if (!ObjectId.isValid(trainId)) {
+    return { ok: false, reason: "NOT_FOUND" };
+  }
+
+  const objectId = new ObjectId(trainId);
+
+  const train = await trainCollection.findOneAndUpdate(
+    { _id: objectId, status: "PENDING" },
+    {
+      $set: {
+        status: "ACCEPTED",
+        updatedAt: new Date().toISOString(),
+      },
+    },
+    { returnDocument: "after" },
+  );
+
+  if (train) {
+    return { ok: true, train };
+  }
+
+  const exists = await trainCollection.findOne(
+    { _id: objectId },
+    { projection: { _id: 1 } },
+  );
+
+  return exists
+    ? { ok: false, reason: "NOT_PENDING" }
+    : { ok: false, reason: "NOT_FOUND" };
+};
+
 export default {
   loadAllTrains,
   createTrain,
+  acceptTrain,
 };

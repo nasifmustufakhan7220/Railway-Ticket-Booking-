@@ -10,3 +10,10 @@ trainRouter.get("/", trainController.getAllTrains);
 // Only an Operator may create a train; the guard derives the role from the
 // server-owned session, so a client cannot claim a role in the body.
 trainRouter.post("/", requireRole("OPERATOR"), trainController.createTrain);
+
+// Only an Admin may accept a pending train.
+trainRouter.patch(
+  "/:trainId/accept",
+  requireRole("ADMIN"),
+  trainController.acceptTrain,
+);
