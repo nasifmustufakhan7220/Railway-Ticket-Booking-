@@ -1,5 +1,26 @@
 import { getApiUrl, getCookieHeader } from "@/lib/server/api"
 
+export type TrainStatus = "PENDING" | "ACCEPTED"
+
+export type DashboardTrain = {
+  _id: string
+  trainName: string
+  origin: string
+  destination: string
+  departureTime: string
+  arrivalTime: string
+  timezone: string
+  fare: number
+  capacity: number
+  confirmedCount: number
+  operatorId: string
+  operatorName: string
+  operatorEmail: string
+  status: TrainStatus
+  createdAt: string
+  updatedAt: string
+}
+
 export type CreateTrainInput = {
   trainName: string
   origin: string
@@ -12,6 +33,31 @@ export type CreateTrainInput = {
 export type CreateTrainResult =
   | { ok: true }
   | { ok: false; message: string }
+
+/**
+ * Loads every train through the API. The API returns pending and accepted
+ * trains; each dashboard page decides which ones to display.
+ */
+export async function listTrains(): Promise<DashboardTrain[]> {
+  const cookie = await getCookieHeader()
+
+  const response = await fetch(getApiUrl("/api/v1/trains"), {
+    headers: { cookie },
+    cache: "no-store",
+  })
+
+  if (!response.ok) {
+    throw new Error(`Failed to load trains (${response.status}).`)
+  }
+
+  const payload = (await response.json()) as { data?: unknown }
+
+  if (!Array.isArray(payload.data)) {
+    return []
+  }
+
+  return payload.data as DashboardTrain[]
+}
 
 /**
  * Creates a train through the API. The API derives the operator from the
