@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
+import { AcceptTrainButton } from "@/components/dashboard/accept-train-button"
 import { TrainCard } from "@/components/dashboard/train-card"
-import { Button } from "@/components/ui/button"
 import { getSessionUser } from "@/lib/server/session"
 import { listTrains, type DashboardTrain } from "@/lib/server/trains"
 
@@ -84,13 +84,7 @@ export default async function DashboardTrainsPage() {
                     <TrainCard
                       train={train}
                       action={
-                        <Button
-                          type="button"
-                          aria-label={`Accept ${train.trainName}`}
-                          className="bg-rail-green text-rail-cream hover:bg-rail-forest"
-                        >
-                          Accept
-                        </Button>
+                        <AcceptTrainButton trainName={train.trainName} />
                       }
                     />
                   </li>
