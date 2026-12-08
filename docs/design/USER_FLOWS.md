@@ -72,8 +72,8 @@ flowchart TD
 ```
 
 **User actions:** enter origin, destination, date; submit search; select train.  
-**System responses:** display matching trains with required fields in BDT and Bangladesh timezone.  
-**Success states:** matching trains displayed.  
+**System responses:** display matching `ACTIVE` (live) trains with required fields in BDT and Bangladesh timezone; `PENDING` trains are not shown.  
+**Success states:** matching live trains displayed.  
 **Error states:** no-result presentation, invalid criteria, sorting, and identical origin/destination deferred under AMB-004.
 
 ---
@@ -236,17 +236,25 @@ flowchart TD
     B -- Admin --> A1[Admin landing]
 
     O1 --> T1[Manage trains]
+    O1 --> CT1[Create train]
     O1 --> BK1[View all bookings]
     A1 --> T1
     A1 --> BK1
     A1 --> U1[Manage users and roles]
 
-    T1 --> T2[Create or update train]
-    T2 --> T3[Enter required train fields]
+    CT1 --> T3[Enter required train fields]
     T3 --> T4[Capacity fixed at 100]
-    T4 --> T5{Save accepted?}
-    T5 -- Yes --> T6[Train saved]
-    T5 -- No --> T7[Validation deferred]
+    T4 --> CT2[Train saved as PENDING]
+    CT2 --> T1
+
+    T1 --> T8{Pending or live train?}
+    T8 -- Pending, Admin --> AP1[Approve train]
+    AP1 --> AP2[Train becomes ACTIVE and appears in public search]
+    T8 -- Live --> T2[Update train]
+    T8 -- Any train --> DEL[Delete train]
+    T2 --> T3
+    T3 --> T6[Train updated; status unchanged]
+    DEL --> T9[Train removed]
 
     BK1 --> BK2[Display all bookings]
     U1 --> U2[Create user or change role]
@@ -255,10 +263,10 @@ flowchart TD
     U3 -- No --> DENY
 ```
 
-**User actions:** sign in; manage trains; view bookings; manage roles if Admin.  
-**System responses:** enforce roles; save permitted train changes; reject capacity changes; display all bookings.  
-**Success states:** train saved, bookings visible, roles updated.  
-**Error states:** passenger/operator unauthorized errors; capacity change rejected; validation rules deferred.
+**User actions:** sign in; create trains if Operator; update or delete trains; approve pending trains if Admin; view bookings; manage roles if Admin.  
+**System responses:** enforce roles; save new trains as `PENDING`; save permitted schedule/fare updates without approval; make approved trains `ACTIVE` and publicly visible; reject capacity changes; display all bookings.  
+**Success states:** train saved as pending or updated, approved train live, train deleted, bookings visible, roles updated.  
+**Error states:** passenger/operator unauthorized errors; Operator approval denied; Admin creation denied; capacity change rejected; validation rules deferred.
 
 ---
 

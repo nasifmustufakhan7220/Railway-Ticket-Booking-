@@ -35,7 +35,7 @@ Rules that depend on deferred ambiguities are not defined as MVP rules. They are
 | BINV-014 | A passenger shall view only their own bookings. | A passenger cannot see another account’s booking records. | FR-018 |
 | BINV-015 | Operator and Admin shall view all bookings. | Operator/Admin booking views include all bookings. | FR-023 |
 | BINV-016 | Only Admin shall manage users and roles. | Passenger and Operator attempts to create users or change roles are denied. | FR-024, FR-025 |
-| BINV-017 | Operator and Admin may create and update train schedule fields and fare. | Passenger attempts to create or update trains are denied. | FR-020, FR-021 |
+| BINV-017 | Operators may create trains; Operators and Admins may update schedule fields and fare or delete trains. | Passenger attempts are denied; a newly created train starts as `PENDING`. | FR-020, FR-021, FR-033, PERM-007, PERM-014, PERM-016 |
 | BINV-018 | Staff shall not manually create or amend bookings. | No Operator or Admin flow can create or modify a booking. | FR-028 |
 | BINV-019 | Cancellation, refund workflow, and waitlist are unavailable in MVP. | No user role has access to those capabilities. | FR-026 |
 | BINV-020 | Seat class and seat number selection are unavailable in MVP. | Booking flow offers no class field and no seat-number field. | FR-027 |
@@ -45,6 +45,10 @@ Rules that depend on deferred ambiguities are not defined as MVP rules. They are
 | BINV-024 | Fares and paid amounts shall be displayed in BDT. | Search, checkout, email, and history show BDT amounts. | FR-008, NFR-004 |
 | BINV-025 | Payment shall be made through SSLCommerz. | Booking flow does not collect card details directly and uses configured SSLCommerz methods. | FR-014, NFR-007 |
 | BINV-026 | Role permissions shall be enforced for every capability. | Unauthorized access is denied and exposes no restricted booking data. | FR-025, NFR-002 |
+| BINV-027 | A newly created train shall start as `PENDING` and shall not be visible in public train search. | A train created by an Operator has status `PENDING` and does not appear in passenger search. | FR-020, CON-015 |
+| BINV-028 | Only `ACTIVE` (live) trains shall be visible in public train search. | A `PENDING` train is absent from search results; an approved `ACTIVE` train is present. | FR-006, FR-034, CON-016 |
+| BINV-029 | Only an Admin may approve a `PENDING` train, and approval shall make the train `ACTIVE`. | An Operator approval attempt is denied; an Admin approval changes status to `ACTIVE` and exposes the train in public search. | FR-034, PERM-015 |
+| BINV-030 | Operators and Admins may delete a train without Admin approval. | A deleted train no longer exists; no approval step is required. | FR-033, PERM-014 |
 
 ---
 
@@ -102,12 +106,15 @@ flowchart TD
 
 | Capability | Allowed roles | All others |
 |---|---|---|
-| Search trains | Guest, Passenger, Operator, Admin | Not applicable |
+| Search trains | Guest, Passenger, Operator, Admin — `ACTIVE` trains only | Not applicable |
 | Register passenger account | Guest | Denied |
 | Book tickets | Passenger | Denied |
 | View own bookings | Passenger | Denied |
 | View all bookings | Operator, Admin | Denied |
-| Create/update trains and fares | Operator, Admin | Denied |
+| Create trains (saved as `PENDING`) | Operator | Denied |
+| Update trains and fares | Operator, Admin | Denied |
+| Delete trains | Operator, Admin | Denied |
+| Approve pending trains (make live) | Admin | Denied |
 | Change train capacity | None | Denied |
 | Manage users and roles | Admin | Denied |
 | Manually create/amend bookings | None | Denied |
@@ -128,6 +135,7 @@ flowchart TD
 | Paid-unconfirmed | Payment succeeded but availability was insufficient. | Internal tracking is deferred under AMB-013. |
 | Manual refund | Refund handled outside the application within the stated 48-hour promise. | No in-app workflow or record is defined. |
 | Train occurrence | The thing selected by departure date during search. | Whether Train is a template or dated occurrence is deferred under DAMB-001. |
+| Train status | `PENDING` means created and awaiting Admin approval; `ACTIVE` means live and visible in public search. | None. |
 
 ---
 
@@ -151,6 +159,7 @@ All deferred items are explicitly out of MVP scope and will be handled in a futu
 | DRULE-012 | Performance, uptime, accessibility, browser/device, retention, and audit rules | AMB-011 |
 | DRULE-013 | Formatting rules for names, train fields, and money | AMB-012 |
 | DRULE-014 | Route topology, intermediate stops, journey segments, coaches, and seat identity | DCON-001–DCON-005 |
+| DRULE-015 | Deleting a train that is referenced by existing bookings | UC-011 E4, FR-033 |
 
 ---
 
@@ -165,6 +174,8 @@ All deferred items are explicitly out of MVP scope and will be handled in a futu
 | Refund notice | Exact approved message shown for paid-unconfirmed cases. |
 | Manual refund | Refund handled outside the product; no automatic refund exists in MVP. |
 | Immutable booking | Confirmed booking that cannot be edited, cancelled, refunded, or deleted in MVP. |
+| Pending train | Train created by an Operator and awaiting Admin approval; not visible in public search. |
+| Live (active) train | Train approved by an Admin; visible in public search. |
 | Provider-reported success | Payment outcome that triggers the availability check. |
 | Deferred rule | Rule explicitly out of MVP scope and reserved for a future version. |
 

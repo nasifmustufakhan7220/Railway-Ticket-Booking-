@@ -233,7 +233,7 @@ flowchart LR
 | Audience | Admin, Operator |
 | Entry points | SCR-004 after staff sign-in |
 | Primary content | Links to permitted administration areas. |
-| User actions | Open train list; view bookings; manage users/roles if Admin. |
+| User actions | Open train list; approve pending trains if Admin; view bookings; manage users/roles if Admin. |
 | System response | Enforces role permissions. |
 | Success state | Staff member reaches permitted area. |
 | Error states | Passenger access denied; Operator user/role access denied. |
@@ -242,27 +242,27 @@ flowchart LR
 
 | Attribute | Specification |
 |---|---|
-| Purpose | Review existing trains. |
+| Purpose | Review trains and manage pending or live trains. |
 | Audience | Admin, Operator |
 | Entry points | SCR-013 |
-| Primary content | Train name/number, origin, destination, departure time, arrival time, fare, capacity 100. |
-| User actions | Create train; edit train. |
-| System response | Opens SCR-015. |
-| Success state | Train list displayed. |
-| Error states | Passenger access denied. |
+| Primary content | Train name/number, origin, destination, departure time, arrival time, fare, capacity 100, and status. `PENDING` trains and `ACTIVE` (live) trains are shown as separate groups. |
+| User actions | Create train (Operator); edit train; delete train; approve a pending train (Admin). |
+| System response | Opens SCR-015 for create/edit; approval makes a train live; deletion removes the train. |
+| Success state | Pending and live trains are displayed as separate groups. |
+| Error states | Passenger access denied; Operator approval attempt denied. |
 
 ### SCR-015 — Train Create / Edit
 
 | Attribute | Specification |
 |---|---|
 | Purpose | Create or update train schedule and fare. |
-| Audience | Admin, Operator |
+| Audience | Operator for creation; Admin, Operator for update |
 | Entry points | SCR-014 |
 | Primary content | Train name/number, origin, destination, departure time, arrival time, fare; capacity shown as fixed 100. |
-| User actions | Create train; update schedule/fare; attempt capacity change; save. |
-| System response | Saves permitted changes; rejects capacity change. |
-| Success state | Train created or updated. |
-| Error states | Capacity change rejected; field validation deferred under AMB-012. |
+| User actions | Create train; update schedule/fare; attempt capacity change; delete train; save. |
+| System response | Saves permitted changes; a newly created train is saved as `PENDING`; rejects capacity change. |
+| Success state | Train created as `PENDING` or updated. |
+| Error states | Capacity change rejected; Admin creation attempt denied; field validation deferred under AMB-012. |
 
 ### SCR-016 — Booking Administration
 

@@ -19,7 +19,7 @@
 | BR-006 | Confirm a booking only after successful payment and available capacity. | Reliable confirmation |
 | BR-007 | Send booking confirmation by email to the registered email address. | Proof of booking |
 | BR-008 | Provide separate passenger, operator, and admin capabilities. | Role-based operation |
-| BR-009 | Let operator/admin staff create and maintain train schedules and fixed fares. | Train management |
+| BR-009 | Let operators manage trains and let admins control which newly added trains become publicly visible. | Train management |
 | BR-010 | Let operator/admin staff view bookings. | Staff visibility |
 | BR-011 | Exclude cancellation, refund workflow, waitlist, seat class, seat selection, seat holds, and automatic refunds from MVP. | Simple MVP scope |
 | BR-012 | Show a clear refund notice when payment succeeds but tickets are no longer available. | Paid-but-unconfirmed handling |
@@ -33,8 +33,8 @@
 | ID | Role | Description |
 |---|---|---|
 | ROLE-001 | Passenger | External user who searches trains, books tickets, pays, and views own bookings. |
-| ROLE-002 | Operator | Staff user who manages train data and views bookings. |
-| ROLE-003 | Admin | Staff user who manages users/roles, train data, and views all bookings. |
+| ROLE-002 | Operator | Staff user who creates, updates, and deletes trains and views bookings. |
+| ROLE-003 | Admin | Staff user who approves newly created trains, updates and deletes trains, manages users/roles, and views all bookings. |
 
 **Access context:** Unauthenticated visitors are treated as **Guest**. Guest is not a user role; it is an access state.
 
@@ -48,13 +48,16 @@
 | PERM-004 | Book tickets | No | Yes | No | No |
 | PERM-005 | View own bookings | No | Yes | No | No |
 | PERM-006 | View all bookings | No | No | Yes | Yes |
-| PERM-007 | Create/update trains and fares | No | No | Yes | Yes |
+| PERM-007 | Update trains and fares | No | No | Yes | Yes |
 | PERM-008 | Change train capacity | No | No | No | No |
 | PERM-009 | Manage users and roles | No | No | No | Yes |
 | PERM-010 | Manually create/amend bookings | No | No | No | No |
 | PERM-011 | Cancel or use in-product refund workflow | No | No | No | No |
 | PERM-012 | Join a waitlist | No | No | No | No |
 | PERM-013 | Automatic refund | No | No | No | No |
+| PERM-014 | Delete trains | No | No | Yes | Yes |
+| PERM-015 | Approve pending trains (make live) | No | No | No | Yes |
+| PERM-016 | Create trains (saved as `PENDING`) | No | No | Yes | No |
 
 ---
 
@@ -74,7 +77,7 @@
 | ID | Requirement |
 |---|---|
 | FR-005 | The system shall accept search criteria consisting of origin, destination, and departure date. |
-| FR-006 | For each matching train, the system shall display train name/number, origin, destination, departure time, arrival time, fare, and remaining seats. |
+| FR-006 | For each matching ACTIVE (live) train, the system shall display train name/number, origin, destination, departure time, arrival time, fare, and remaining seats. |
 | FR-007 | The system shall display all train times in Bangladesh timezone. |
 | FR-008 | The system shall display all fares in BDT. |
 
@@ -116,12 +119,15 @@
 
 | ID | Requirement |
 |---|---|
-| FR-020 | An Operator or Admin shall be able to create a train using train name/number, origin, destination, departure time, arrival time, and fare. |
-| FR-021 | An Operator or Admin shall be able to update train schedule fields and fare. |
+| FR-020 | An Operator shall be able to create a train using train name/number, origin, destination, departure time, arrival time, and fare. A newly created train shall be saved with status `PENDING` and shall not be visible to passengers in public search until an Admin approves it. |
+| FR-021 | An Operator or Admin shall be able to update train schedule fields and fare without requiring Admin approval. |
 | FR-022 | The system shall set train capacity to 100 at creation and reject any later capacity change. |
 | FR-023 | An Operator or Admin shall be able to view all bookings. |
 | FR-024 | An Admin shall be able to create users and change user roles. |
-| FR-025 | The system shall enforce PERM-001 through PERM-013 for every capability, regardless of how the capability is accessed. |
+| FR-025 | The system shall enforce PERM-001 through PERM-016 for every capability, regardless of how the capability is accessed. |
+| FR-033 | An Operator or Admin shall be able to delete a train without requiring Admin approval. |
+| FR-034 | An Admin shall be able to review pending trains and approve a `PENDING` train. When approved, the train status shall become `ACTIVE` (live) and the train shall be visible in public search (Find trains). |
+| FR-035 | The system shall show trains in staff train management by status: `PENDING` trains and `ACTIVE` (live) trains. |
 
 ### 3.8 Explicit MVP exclusions
 
@@ -139,7 +145,7 @@
 | ID | Requirement | Measurement |
 |---|---|---|
 | NFR-001 | The confirmed ticket count for any train shall never exceed 100. | Concurrent successful payment confirmations for one train result in at most 100 confirmed tickets. |
-| NFR-002 | Every restricted capability shall be denied to users without the permission defined in PERM-001 through PERM-013. | Unauthorized attempts return an access-denied result and expose no restricted booking data. |
+| NFR-002 | Every restricted capability shall be denied to users without the permission defined in PERM-001 through PERM-016. | Unauthorized attempts return an access-denied result and expose no restricted booking data. |
 | NFR-003 | All displayed train times shall conform to Bangladesh timezone. | Search results, booking confirmation, email, and booking history show times aligned with Bangladesh timezone. |
 | NFR-004 | All displayed and charged monetary amounts shall be in BDT. | Search results, checkout, confirmation email, and booking history show BDT. |
 | NFR-005 | Confirmed bookings shall be immutable in MVP. | No passenger or staff flow can edit or delete a confirmed booking. |
@@ -172,6 +178,8 @@
 | CON-011 | Cancellation, refund workflow, waitlist, seat selection, manual staff booking creation/amendment, capacity editing, and automatic refund are out of MVP scope. |
 | CON-012 | The approved refund message must be shown when payment succeeds but tickets are unavailable. |
 | CON-013 | Manual refunds are handled outside the application. |
+| CON-015 | A newly created train starts as `PENDING` and is not publicly visible until an Admin approves it. |
+| CON-016 | Only `ACTIVE` trains are visible in public train search. |
 
 ### 5.2 Exceptional scenarios
 
@@ -269,9 +277,13 @@
 
 | AC ID | Acceptance criterion | Linked requirements |
 |---|---|---|
-| AC-US-007-01 | Operator/Admin can create a train with required fields. | FR-020 |
-| AC-US-007-02 | Operator/Admin can update schedule fields and fare. | FR-021 |
+| AC-US-007-01 | Operator can create a train with required fields; the new train is saved as `PENDING`. | FR-020, PERM-016 |
+| AC-US-007-02 | Operator/Admin can update schedule fields and fare without approval. | FR-021 |
 | AC-US-007-03 | Capacity is fixed at 100 and cannot be changed. | FR-022 |
+| AC-US-007-04 | Operator/Admin can delete a train without approval. | FR-033 |
+| AC-US-007-05 | Pending trains are not shown in public search; only `ACTIVE` trains are. | FR-006, CON-015, CON-016 |
+| AC-US-007-06 | Admin can approve a pending train; it becomes `ACTIVE` and appears in public search. | FR-034 |
+| AC-US-007-07 | Operator cannot approve a pending train. | FR-025, PERM-015 |
 
 ### US-008 — View all bookings
 
@@ -315,7 +327,7 @@ The MVP includes requirements supporting:
 - Confirmed bookings with booking references
 - Confirmation email
 - Passenger booking history
-- Operator/admin train management
+- Operator train management (create, update, delete) with Admin approval of newly created trains
 - Operator/admin booking visibility
 - Admin user/role management
 - Approved refund notice for paid-but-unconfirmed cases

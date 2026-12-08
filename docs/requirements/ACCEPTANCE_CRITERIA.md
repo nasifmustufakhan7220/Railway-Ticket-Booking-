@@ -128,15 +128,20 @@
 
 ---
 
-## 12. UC-011 — Create and Update Trains
+## 12. UC-011 — Create, Update, Delete, and Approve Trains
 
 | AC ID | Given | When | Then | Linked requirements |
 |---|---|---|---|---|
-| AC-UC-011-01 | An authenticated Operator or Admin submits train name/number, origin, destination, departure time, arrival time, and fare. | Train creation is completed. | The train is created with capacity fixed at 100. | FR-020, FR-022, PERM-007, BINV-001 |
-| AC-UC-011-02 | A train exists and an authenticated Operator or Admin changes only schedule fields or fare. | The update is saved. | The permitted changes are stored and capacity remains 100. | FR-021, FR-022, PERM-007, BINV-001 |
+| AC-UC-011-01 | An authenticated Operator submits train name/number, origin, destination, departure time, arrival time, and fare. | Train creation is completed. | The train is created with capacity fixed at 100 and status `PENDING`. | FR-020, FR-022, PERM-016, BINV-001, CON-015 |
+| AC-UC-011-02 | A train exists and an authenticated Operator or Admin changes only schedule fields or fare. | The update is saved. | The permitted changes are stored, capacity remains 100, and the train keeps its current status without requiring approval. | FR-021, FR-022, PERM-007, BINV-001 |
 | AC-UC-011-03 | Any actor submits a capacity change for a train. | The change is evaluated. | The change is rejected and capacity remains 100. | FR-022, PERM-008, CON-001 |
-| AC-UC-011-04 | An authenticated Passenger attempts to create or update a train. | The attempt is evaluated. | Access is denied. | FR-025, PERM-007, BINV-017 |
+| AC-UC-011-04 | An authenticated Passenger attempts to create, update, delete, or approve a train. | The attempt is evaluated. | Access is denied. | FR-025, PERM-007, PERM-014, PERM-015, PERM-016, BINV-017 |
 | AC-UC-011-05 | Train details are displayed after creation or update. | Times and fare are rendered. | Times are aligned with Bangladesh timezone and fare is expressed in BDT. | FR-007, FR-008, NFR-003, NFR-004 |
+| AC-UC-011-06 | A `PENDING` train exists. | A passenger opens public train search (Find trains). | The `PENDING` train is not listed. | FR-006, FR-035, CON-015, CON-016, BINV-027, BINV-028 |
+| AC-UC-011-07 | A `PENDING` train exists and an authenticated Admin approves it. | Approval completes. | The train status becomes `ACTIVE`, the train is listed under live trains, and it becomes visible in public train search. | FR-034, PERM-015, BINV-027, BINV-028 |
+| AC-UC-011-08 | An authenticated Operator attempts to approve a `PENDING` train. | The attempt is evaluated. | Access is denied and the train remains `PENDING`. | FR-025, PERM-015, BINV-028 |
+| AC-UC-011-09 | A train exists and an authenticated Operator or Admin deletes it. | Deletion completes. | The train no longer exists; no Admin approval is required. | FR-033, PERM-014, BINV-030 |
+| AC-UC-011-10 | An authenticated Operator or Admin opens staff train management. | The train list is rendered. | `PENDING` trains and `ACTIVE` (live) trains are shown as separate groups. | FR-035 |
 
 ---
 
@@ -165,7 +170,7 @@
 
 | AC ID | Given | When | Then | Linked requirements |
 |---|---|---|---|---|
-| AC-UC-014-01 | PERM-001 through PERM-013 are represented as an actor/capability matrix. | Each actor type attempts each capability. | Access is granted only for matrix cells marked permitted and denied for all others. | FR-025, PERM-001–PERM-013, NFR-002 |
+| AC-UC-014-01 | PERM-001 through PERM-016 are represented as an actor/capability matrix. | Each actor type attempts each capability. | Access is granted only for matrix cells marked permitted and denied for all others. | FR-025, PERM-001–PERM-016, NFR-002 |
 | AC-UC-014-02 | A request supplies a client-side role claim that differs from the persisted account role. | Authorization is evaluated. | The persisted server-owned role determines the decision. | FR-025, AD-007, ROLE-001–003 |
 | AC-UC-014-03 | An authenticated Passenger requests a booking owned by a different user. | Ownership is evaluated. | The request is denied and no booking data from the other owner is shown. | FR-018, FR-025, BINV-014 |
 | AC-UC-014-04 | Any actor attempts a capability marked unavailable to all roles, including capacity change, manual booking creation/amendment, cancellation/refund workflow, waitlist, or automatic refund. | The attempt is evaluated. | Access is denied and no restricted state or data is exposed. | FR-025, PERM-008, PERM-010–PERM-013, BINV-026 |
@@ -216,7 +221,7 @@ The following behaviors are explicitly deferred. No Given/When/Then criterion is
 ## 18. Coverage checklist
 
 1. Every UC-001 through UC-015 has at least one Given/When/Then acceptance criterion.
-2. Every FR-001 through FR-032 appears in at least one acceptance criterion.
+2. Every FR-001 through FR-035 appears in at least one acceptance criterion.
 3. The exact refund message is asserted only in AC-UC-008-02.
 4. Concurrency is asserted in AC-UC-007-05.
 5. Authorization matrix coverage is asserted in AC-UC-014-01.

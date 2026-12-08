@@ -19,7 +19,7 @@ The MVP domain covers:
 - Booking confirmation and confirmation email
 - Paid-but-unconfirmed refund notice
 - Passenger booking history
-- Operator/admin train management
+- Operator train management (create, update, delete) with Admin approval of newly created trains
 - Operator/admin booking visibility
 - Admin user and role management
 
@@ -42,7 +42,7 @@ The MVP domain excludes:
 | ID | Entity | Responsibility | SRS basis |
 |---|---|---|---|
 | ENT-001 | `Account` | Represents a registered user with one role. | FR-001, FR-002, ROLE-001–003 |
-| ENT-002 | `Train` | Represents a bookable train with schedule, origin/destination pair, fare, and fixed capacity. | FR-006, FR-020–FR-022 |
+| ENT-002 | `Train` | Represents a bookable train with schedule, origin/destination pair, fare, fixed capacity, and `PENDING`/`ACTIVE` status. | FR-006, FR-020–FR-022, FR-033–FR-035 |
 | ENT-003 | `Booking` | Represents a passenger’s ticket request and its confirmation outcome. | FR-004, FR-009–FR-013, FR-015 |
 | ENT-004 | `Payment` | Represents the payment outcome associated with a booking. Exact identity is unresolved. | FR-014, FR-015, AMB-002 |
 
@@ -64,6 +64,7 @@ The MVP domain excludes:
 | VO-012 | `ConfirmationEmailContent` | Booking reference, train details, passenger names, and total paid. | FR-017, NFR-006 |
 | VO-013 | `RefundNotice` | Exact approved message shown when payment succeeds but tickets are unavailable. | FR-030 |
 | VO-014 | `BookingStatus` | `PENDING_PAYMENT`, `CONFIRMED`, or `PAID_UNCONFIRMED`. | FR-012, FR-015 |
+| VO-015 | `TrainStatus` | `PENDING` (created, awaiting Admin approval, not publicly visible) or `ACTIVE` (live and visible in public search). | FR-020, FR-034, CON-015, CON-016 |
 
 ### 2.3 Deferred domain concepts
 
@@ -125,6 +126,13 @@ classDiagram
         +RouteKey routeKey
         +SeatInventory inventory
         +Money fare
+        +TrainStatus status
+    }
+
+    class TrainStatus {
+        <<ValueObject>>
+        +PENDING
+        +ACTIVE
     }
 
     class Schedule {
@@ -218,6 +226,7 @@ classDiagram
     Train "1" *-- "1" Schedule : scheduled by
     Train "1" *-- "1" RouteKey : serves
     Train "1" *-- "1" SeatInventory : inventory
+    Train "1" --> "1" TrainStatus : state
     Train "1" --> "1" Money : fare
     RouteKey "1" *-- "1" StationRef : origin
     RouteKey "1" *-- "1" StationRef : destination
@@ -251,10 +260,12 @@ flowchart LR
         RK[RouteKey VO]
         INV[SeatInventory VO]
         FARE[Money VO]
+        TRSTATUS[TrainStatus VO]
         T --- SCH
         T --- RK
         T --- INV
         T --- FARE
+        T --- TRSTATUS
     end
 
     subgraph BOOKING_AGG["Booking Aggregate — MVP"]
@@ -324,16 +335,16 @@ These are domain responsibilities, not technical components.
 | DSVC-006 | `RefundNoticeService` | Produce the approved refund message when payment succeeds but availability is insufficient. | FR-030 |
 | DSVC-007 | `TicketIssuanceService` | Produce one ticket value per passenger name within a confirmed booking. | FR-010, VO-010 |
 | DSVC-008 | `ConfirmationEmailService` | Generate confirmation email content from confirmed booking data. Failure handling is deferred. | FR-017, NFR-006, AMB-003 |
-| DSVC-009 | `AccessControlService` | Enforce role permissions for booking, history, train management, and user/role management. | PERM-001–013, FR-025 |
-| DSVC-010 | `TrainManagementService` | Create and update train schedule fields and fare while keeping capacity fixed at 100. | FR-020–FR-022 |
+| DSVC-009 | `AccessControlService` | Enforce role permissions for booking, history, train management, train approval, and user/role management. | PERM-001–016, FR-025 |
+| DSVC-010 | `TrainManagementService` | Create trains as `PENDING`, update schedule fields and fare, delete trains, and let an Admin approve a `PENDING` train to `ACTIVE`, while keeping capacity fixed at 100. | FR-020–FR-022, FR-033–FR-035 |
 | DSVC-011 | `UserRoleService` | Create users and change roles according to admin permission. | FR-024 |
 
 ### 4.2 Domain events
 
 | ID | Event | Meaning |
 |---|---|---|
-| DEVT-001 | `TrainCreated` | A train was created with schedule, route key, fare, and fixed capacity. |
-| DEVT-002 | `TrainScheduleUpdated` | A train’s schedule fields or fare were updated. |
+| DEVT-001 | `TrainCreated` | A train was created with schedule, route key, fare, fixed capacity, and status `PENDING`. |
+| DEVT-002 | `TrainScheduleUpdated` | A train’s schedule fields or fare were updated without changing its status. |
 | DEVT-003 | `PaymentSuccessReceived` | Provider-reported success was received for a payment. |
 | DEVT-004 | `AvailabilityCheckedAtPayment` | Current availability was evaluated after payment success. |
 | DEVT-005 | `BookingConfirmed` | A booking became confirmed and received a booking reference. |
@@ -342,12 +353,20 @@ These are domain responsibilities, not technical components.
 | DEVT-008 | `ConfirmationEmailRequested` | A confirmation email should be generated from a confirmed booking. |
 | DEVT-009 | `ConfirmationEmailSent` | A confirmation email was sent to the registered email address. |
 | DEVT-010 | `UserRoleChanged` | A user’s role was changed by an Admin. |
+| DEVT-011 | `TrainApproved` | An Admin approved a `PENDING` train; its status became `ACTIVE` and it became available in public search. |
+| DEVT-012 | `TrainDeleted` | A train was deleted by an Operator or Admin. |
 
 ### 4.3 Mermaid event flow
 
 ```mermaid
 flowchart LR
-    E1[TrainCreated / TrainScheduleUpdated] --> C1[Train data available for search]
+    E1[TrainCreated] --> P1[Train is PENDING and not in public search]
+    P1 --> EV11{Admin approves?}
+    EV11 -- Yes --> EV12[TrainApproved]
+    EV12 --> C1[Train is ACTIVE and available in public search]
+    EV11 -- No --> P2[Train remains PENDING]
+    E2[TrainScheduleUpdated] --> C4[Updated train keeps its current status]
+    EV13[TrainDeleted] --> C3[Train no longer exists]
 
     E3[PaymentSuccessReceived] --> E4[AvailabilityCheckedAtPayment]
     E4 --> R4A{Availability sufficient?}
@@ -507,9 +526,10 @@ classDiagram
 | Account | A registered user with a role. |
 | Guest | An unauthenticated visitor who may search but not book. |
 | Passenger | A user role that can book and view own bookings. |
-| Operator | A staff role that can manage trains and view all bookings. |
-| Admin | A staff role that can manage users/roles and has full staff visibility. |
-| Train | A bookable train with schedule, route key, fare, and fixed capacity. Exact dated-service identity is deferred. |
+| Operator | A staff role that can create, update, and delete trains and view all bookings. |
+| Admin | A staff role that can approve newly created trains, update and delete trains, manage users/roles, and view all bookings. |
+| Train | A bookable train with schedule, route key, fare, fixed capacity, and `PENDING`/`ACTIVE` status. Exact dated-service identity is deferred. |
+| Train status | `PENDING` (awaiting Admin approval, not publicly visible) or `ACTIVE` (live and visible in public search). |
 | RouteKey | The MVP route concept: origin plus destination. It is not a full route path. |
 | Schedule | Departure and arrival times displayed in Bangladesh timezone. |
 | Seat inventory | Count-based capacity of 100 and confirmed ticket count. |

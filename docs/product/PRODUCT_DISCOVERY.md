@@ -20,8 +20,8 @@ Without clear rules for capacity, payment completion, and booking confirmation, 
 | User group | Primary goal |
 |---|---|
 | Passenger | Search for a train, book tickets, pay, and receive confirmation |
-| Operator | Maintain train information and view bookings |
-| Admin | Manage users, roles, and overall system data |
+| Operator | Create, update, and delete train information and view bookings |
+| Admin | Approve newly created trains, maintain train data, manage users, roles, and overall system data |
 
 The **passenger** is the primary user. Operator and admin are internal/support users.
 
@@ -58,7 +58,7 @@ The **passenger** is the primary user. Operator and admin are internal/support u
 
 **Needs:**
 
-- Create and update train schedules
+- Create, update, and delete train schedules
 - Set route, departure/arrival times, and fare
 - View bookings for trains
 - See how many seats remain
@@ -70,8 +70,9 @@ The **passenger** is the primary user. Operator and admin are internal/support u
 
 **Needs:**
 
+- Approve newly created trains so they become publicly visible
 - Create or change user roles
-- View all trains and bookings
+- View all trains and bookings, including pending trains
 - Manage access for operator/admin accounts
 - Oversee exceptional cases manually
 
@@ -93,7 +94,7 @@ The **passenger** is the primary user. Operator and admin are internal/support u
 | Manual refund | Refunds for paid-but-unconfirmed bookings are handled manually outside the application. |
 | Email confirmation | Passenger receives booking details by email after successful booking. |
 | Passenger booking history | Passenger can view their own confirmed bookings. |
-| Train management | Operator/admin can create and maintain train schedules and fares. Capacity is fixed at 100. |
+| Train management | Operators can create, update, and delete train schedules and fares. A newly created train is `PENDING` and not publicly visible until an Admin approves it. Capacity is fixed at 100. |
 | User and role management | Admin can manage users and assign roles. |
 
 ### Core product rules
@@ -143,8 +144,8 @@ The **passenger** is the primary user. Operator and admin are internal/support u
 | Ticket-unavailable notice | Approved refund message after payment succeeds but seats are unavailable |
 | Email | Confirmation email after successful booking |
 | Passenger history | Passenger views their own confirmed bookings |
-| Staff tools | Operator/admin manage trains and view bookings |
-| Admin tools | Admin manages users and roles |
+| Staff tools | Operators create, update, and delete trains and view bookings |
+| Admin tools | Admin approves newly created trains, updates or deletes trains, and manages users and roles |
 
 ### Out of scope for MVP
 
@@ -173,11 +174,14 @@ The **passenger** is the primary user. Operator and admin are internal/support u
 
 | Capability | Passenger | Operator | Admin |
 |---|---:|---:|---:|
-| Search trains | Yes | Yes | Yes |
+| Search trains | Yes — `ACTIVE` trains only | Yes — `ACTIVE` trains only | Yes — `ACTIVE` trains only |
 | Book tickets | Yes | No | No |
 | View own bookings | Yes | No | No |
 | View all bookings | No | Yes | Yes |
-| Manage trains and fares | No | Yes | Yes |
+| Create trains (saved as `PENDING`) | No | Yes | No |
+| Update trains and fares | No | Yes | Yes |
+| Delete trains | No | Yes | Yes |
+| Approve pending trains (make live) | No | No | Yes |
 | Change train capacity | No | No | No |
 | Manage users and roles | No | No | Yes |
 | Manually create/amend bookings | No | No | No |
@@ -208,7 +212,7 @@ Passenger booking history includes:
 2. A train never has more than 100 confirmed tickets.
 3. A passenger who pays after seats are gone sees the approved refund message.
 4. A passenger can view their own confirmed bookings.
-5. Operator/admin users can maintain train data and view bookings.
+5. Operators can create, update, and delete train data and view bookings; Admins approve newly created trains before they become publicly visible.
 6. Role boundaries are clear and enforced in the product experience.
 
 ---
@@ -220,6 +224,7 @@ Passenger booking history includes:
 - Train data will be managed manually by staff.
 - A train is defined by train name/number, origin, destination, departure time, arrival time, and fare.
 - Each train has one fixed fare and one fixed capacity of 100.
+- A train created by an Operator starts as `PENDING` and is not visible in public search until an Admin approves it.
 - Search is public, but booking requires an account.
 - A booking may include multiple named passengers.
 - A booking is confirmed only after successful payment **and** available capacity.

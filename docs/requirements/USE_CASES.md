@@ -23,8 +23,8 @@
 |---|---|---|---|---|
 | ACT-001 | Guest | Human access state | Unauthenticated visitor. May search but may not book or view bookings. | SRS ROLE access context, PERM-001–003 |
 | ACT-002 | Passenger | Human role | External user who searches, books, pays, and views own bookings. | ROLE-001, BR-001 |
-| ACT-003 | Operator | Human role | Staff user who manages trains and views all bookings. | ROLE-002, BR-009, BR-010 |
-| ACT-004 | Admin / Administrator | Human role | Staff user who manages users/roles, trains, and views all bookings. | ROLE-003, BR-008 |
+| ACT-003 | Operator | Human role | Staff user who creates, updates, and deletes trains and views all bookings. | ROLE-002, BR-009, BR-010 |
+| ACT-004 | Admin / Administrator | Human role | Staff user who approves newly created trains, updates and deletes trains, manages users/roles, and views all bookings. | ROLE-003, BR-008 |
 | ACT-005 | SSLCommerz | External supporting system | Hosted payment provider. Receives payment handoff and sends provider-reported payment outcomes/callbacks. | CON-008, FR-014, AD-008 |
 | ACT-006 | Email Provider | External supporting system | Sends the confirmation email after a booking is confirmed. | FR-017, ADR-0007 |
 | ACT-007 | Authentication and Role Subsystem | Internal supporting system | Establishes sessions and supplies server-owned role data. | AD-007, FR-001, FR-002, FR-025 |
@@ -54,7 +54,7 @@
 | UC-008 | Show Paid-But-Unconfirmed Refund Notice | Passenger | SSLCommerz, Booking and Payment Subsystem, Manual Refund Processor | FR-012, FR-030, FR-031, FR-032 |
 | UC-009 | Send Confirmation Email | Passenger | Email Provider, Booking and Payment Subsystem | FR-017 |
 | UC-010 | View Own Booking History and Detail | Passenger | Booking and Payment Subsystem | FR-004, FR-018, FR-019 |
-| UC-011 | Create and Update Trains | Operator / Admin | Catalog and Availability Subsystem | FR-020, FR-021, FR-022 |
+| UC-011 | Create, Update, Delete, and Approve Trains | Operator / Admin | Catalog and Availability Subsystem | FR-020, FR-021, FR-022, FR-033, FR-034, FR-035 |
 | UC-012 | View All Bookings | Operator / Admin | Booking and Payment Subsystem | FR-023 |
 | UC-013 | Create Users and Change Roles | Admin | Authentication and Role Subsystem | FR-024 |
 | UC-014 | Enforce Server-Side Authorization Across Capabilities | Any actor | Authentication and Role Subsystem | FR-004, FR-025 |
@@ -423,39 +423,45 @@
 
 ---
 
-### UC-011 — Create and Update Trains
+### UC-011 — Create, Update, Delete, and Approve Trains
 
-**Primary actor:** Operator or Admin (ACT-003–004)  
+**Primary actor:** Operator or Admin (ACT-003–004). Creation requires `OPERATOR`; approval requires `ADMIN`.  
 **Supporting actors:** Catalog and Availability Subsystem (ACT-008)  
-**Preconditions:** The actor is authenticated with `OPERATOR` or `ADMIN` role.  
-**Trigger:** Staff submit a new train or changes to an existing train.
+**Preconditions:** The actor is authenticated with `OPERATOR` or `ADMIN` role. For approval, the actor is an Admin and a `PENDING` train exists.  
+**Trigger:** Staff submit a new train, change or delete an existing train, or an Admin approves a pending train.
 
 **Main success scenario:**
 
-1. For creation, the staff member provides train name/number, origin, destination, departure time, arrival time, and fare.
-2. The system sets capacity to 100 at creation.
-3. For update, the staff member changes only schedule fields and fare.
-4. The system saves the permitted train data.
-5. Displayed times remain in Bangladesh timezone and fares remain in BDT.
+1. For creation, an Operator provides train name/number, origin, destination, departure time, arrival time, and fare.
+2. The system sets capacity to 100 at creation and saves the train with status `PENDING`.
+3. The `PENDING` train is not visible to passengers in public train search (Find trains).
+4. For update, an Operator or Admin changes only schedule fields and fare; the change is saved without Admin approval.
+5. For delete, an Operator or Admin removes the train without Admin approval.
+6. Displayed times remain in Bangladesh timezone and fares remain in BDT.
 
 **Alternative flows:**
 
-- A1 — An Admin performs the same train management action.
-- A2 — Staff review the train list before creating or editing.
+- A1 — An Admin approves a `PENDING` train. The status becomes `ACTIVE` (live), and the train becomes visible in public train search and listed under live trains.
+- A2 — Staff review the staff train list, which shows `PENDING` trains and `ACTIVE` (live) trains as separate groups, before creating, updating, deleting, or approving.
+- A3 — An Admin updates or deletes a train with the same permitted fields and behavior as an Operator.
 
 **Exception flows:**
 
 - E1 — The request includes a capacity change. The change is rejected; capacity remains 100.
-- E2 — A Passenger attempts to create or update a train. The attempt is denied through UC-014.
-- E3 — Field formatting or validation beyond the approved field set is deferred under AMB-012.
+- E2 — A Passenger attempts to create, update, delete, or approve a train. The attempt is denied through UC-014.
+- E3 — An Operator attempts to approve a `PENDING` train. Access is denied through UC-014; the train remains `PENDING`.
+- E4 — A train is deleted that is referenced by existing bookings. Behavior is not defined in the approved baseline and is deferred; no booking is modified by train delete.
+- E5 — Field formatting or validation beyond the approved field set is deferred under AMB-012.
 
 **Postconditions:**
 
-- The train exists or contains the permitted schedule/fare updates.
+- A newly created train exists with status `PENDING` and is absent from public search.
+- An approved train has status `ACTIVE` and is present in public search.
+- An updated train keeps its current status unless an Admin approves it.
+- A deleted train no longer exists; no booking, confirmed count, or passenger booking record is changed.
 - Capacity is still 100.
-- No booking, confirmed count, or passenger booking record is changed.
 
-**Related requirements:** FR-020, FR-021, FR-022, FR-025, PERM-007, PERM-008, CON-001, CON-003, BINV-001, BINV-017; deferred: AMB-012.
+**Related requirements:** FR-020, FR-021, FR-022, FR-025, FR-033, FR-034, FR-035, PERM-007, PERM-008, PERM-014, PERM-015, PERM-016, CON-001, CON-003, CON-015, CON-016, BINV-001, BINV-017, BINV-027–BINV-030; deferred: AMB-012, DRULE-015.
 
 ---
 
@@ -530,7 +536,7 @@
 
 **Primary actor:** Any actor: Guest, Passenger, Operator, or Admin (ACT-001–004)  
 **Supporting actors:** Authentication and Role Subsystem (ACT-007)  
-**Preconditions:** The actor attempts any capability governed by PERM-001 through PERM-013.  
+**Preconditions:** The actor attempts any capability governed by PERM-001 through PERM-016.  
 **Trigger:** A capability request is made, including direct attempts to restricted data or staff actions.
 
 **Main success scenario:**
@@ -545,7 +551,7 @@
 
 - A1 — Guest searches trains; this is permitted.
 - A2 — Passenger books and views own bookings; these are permitted.
-- A3 — Operator/Admin manage trains and view all bookings; these are permitted.
+- A3 — Operator/Admin manage trains and view all bookings; only an Admin approves pending trains. These are permitted as defined in PERM-007 and PERM-014–PERM-016.
 - A4 — Admin manages users and roles; this is permitted.
 
 **Exception flows:**
@@ -557,10 +563,10 @@
 
 **Postconditions:**
 
-- Every capability outcome matches PERM-001 through PERM-013.
+- Every capability outcome matches PERM-001 through PERM-016.
 - Restricted booking data is not exposed to unauthorized actors.
 
-**Related requirements:** FR-004, FR-025, PERM-001–PERM-013, NFR-002, BINV-014, BINV-016–BINV-019, BINV-026.
+**Related requirements:** FR-004, FR-025, PERM-001–PERM-016, NFR-002, BINV-014, BINV-016–BINV-019, BINV-026–BINV-028.
 
 ---
 
@@ -630,7 +636,7 @@ These items are intentionally not resolved as use case behavior.
 
 ## 6. Verification checklist
 
-1. Every FR-001 through FR-032 appears in at least one use case.
+1. Every FR-001 through FR-035 appears in at least one use case.
 2. Guest, Passenger, Operator, Admin, SSLCommerz, and Email Provider are represented.
 3. Manual refund is represented only as an outside-application actor.
 4. No use case creates a hold, reservation, seat identity, coach, segment, cancellation, refund workflow, waitlist, or automatic refund.
