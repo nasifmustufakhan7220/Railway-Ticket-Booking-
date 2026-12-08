@@ -1,11 +1,12 @@
 "use client"
 
-import { useState, type ChangeEvent, type FormEvent } from "react"
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react"
 import { CircleCheckBig, TrainFront } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { authClient } from "@/lib/auth-client"
 
 type TrainFormValues = {
   trainName: string
@@ -13,7 +14,11 @@ type TrainFormValues = {
   destination: string
   departureTime: string
   arrivalTime: string
-  fare: string
+  fare: string,
+  operatorId?: string,
+  operatorName?: string,
+  operatorEmail?: string,
+  status?: "PENDING" | "ACCEPTED",
 }
 
 const emptyForm: TrainFormValues = {
@@ -23,12 +28,28 @@ const emptyForm: TrainFormValues = {
   departureTime: "",
   arrivalTime: "",
   fare: "",
+  status: "PENDING",
 }
 
 export function CreateTrainForm() {
   const [values, setValues] = useState<TrainFormValues>(emptyForm)
   const [submitted, setSubmitted] = useState<TrainFormValues | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const { data: session, isPending } = authClient.useSession();
+  useEffect(() => {
+    const getUserId = async () => {
+      if (session?.user?.id) {
+        setValues((current) => ({ ...current, operatorId: session.user.id, operatorName: session.user.name, operatorEmail: session.user.email }))
+      }
+    }
+
+    getUserId()
+  }, [session?.user.id, session?.user.name, session?.user.email])
+  
+  
+  if(isPending) {
+    return null;
+  }
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     const { name, value } = event.target
@@ -52,10 +73,9 @@ export function CreateTrainForm() {
       return
     }
 
-    // Frontend-only demo: no API call and no database write.
     console.log("Create train (demo only):", { ...values, capacity: 100 })
     setSubmitted({ ...values })
-    setValues(emptyForm)
+
   }
 
   return (

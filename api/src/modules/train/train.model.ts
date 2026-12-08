@@ -2,10 +2,9 @@ import { ObjectId } from "mongodb";
 import { db } from "../../config/db.ts";
 
 export interface Train {
-  _id: string | ObjectId;
+  _id?: ObjectId;
 
-  name: string;
-  number: string;
+  trainName: string;
 
   origin: string;
   destination: string;
@@ -14,13 +13,16 @@ export interface Train {
   arrivalTime: string;
   timezone: "Asia/Dhaka";
 
-  fare: {
-    amountMinor: number;
-    currency: "BDT";
-  };
+  fare: number;
 
   capacity: 100;
   confirmedCount: number;
+
+  operatorId: string;
+  operatorName: string;
+  operatorEmail: string;
+
+  status: "PENDING" | "ACCEPTED";
 
   createdAt: string;
   updatedAt: string;

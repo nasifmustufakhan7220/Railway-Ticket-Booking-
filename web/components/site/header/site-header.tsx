@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useStore } from "better-auth/react"
 import { Menu, Ticket, X } from "lucide-react"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 
@@ -24,7 +23,7 @@ export function SiteHeader() {
   const prefersReducedMotion = useReducedMotion()
   const [menuOpen, setMenuOpen] = useState(false)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
-  const { data: session, isPending } = useStore(authClient.useSession)
+  const { data: session, isPending } =authClient.useSession();
   const { isSigningOut, signOut } = useSignOut()
   const user = session?.user
 
