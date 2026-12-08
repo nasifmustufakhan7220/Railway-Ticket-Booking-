@@ -20,3 +20,6 @@
 ## Delivery
 - Every implemented feature must map to approved acceptance criteria in `requirements/ACCEPTANCE_CRITERIA.md` and include focused tests; do not invent or test deferred behavior as implemented. `TEST_STRATEGY.md` is missing; task T-028 owns it.
 - Keep responses and implementation plans concise.
+
+## Working style
+- Work one file at a time. List the planned file order first, then implement only the first file, show its full code, and wait for explicit OK before starting the next file. Never edit multiple files in one step.

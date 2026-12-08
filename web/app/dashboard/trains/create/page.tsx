@@ -26,8 +26,8 @@ export default async function CreateTrainPage() {
           Create a train
         </h1>
         <p className="mt-3 max-w-2xl text-[0.9375rem] leading-7 text-rail-ink/70">
-          Add a new train schedule and fare. This is a frontend-only demo for
-          now, so the train will not be saved.
+          Add a new train schedule and fare. The train is saved to the database
+          and starts as pending until it is reviewed.
         </p>
       </div>
 

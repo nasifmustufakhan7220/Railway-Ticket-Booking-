@@ -1,82 +1,23 @@
 "use client"
 
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react"
+import { useActionState } from "react"
 import { CircleCheckBig, TrainFront } from "lucide-react"
 
+import {
+  createTrainAction,
+  type CreateTrainState,
+} from "@/app/dashboard/trains/actions"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { authClient } from "@/lib/auth-client"
 
-type TrainFormValues = {
-  trainName: string
-  origin: string
-  destination: string
-  departureTime: string
-  arrivalTime: string
-  fare: string,
-  operatorId?: string,
-  operatorName?: string,
-  operatorEmail?: string,
-  status?: "PENDING" | "ACCEPTED",
-}
-
-const emptyForm: TrainFormValues = {
-  trainName: "",
-  origin: "",
-  destination: "",
-  departureTime: "",
-  arrivalTime: "",
-  fare: "",
-  status: "PENDING",
-}
+const initialState: CreateTrainState = { status: "idle", message: "" }
 
 export function CreateTrainForm() {
-  const [values, setValues] = useState<TrainFormValues>(emptyForm)
-  const [submitted, setSubmitted] = useState<TrainFormValues | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const { data: session, isPending } = authClient.useSession();
-  useEffect(() => {
-    const getUserId = async () => {
-      if (session?.user?.id) {
-        setValues((current) => ({ ...current, operatorId: session.user.id, operatorName: session.user.name, operatorEmail: session.user.email }))
-      }
-    }
-
-    getUserId()
-  }, [session?.user.id, session?.user.name, session?.user.email])
-  
-  
-  if(isPending) {
-    return null;
-  }
-
-  function handleChange(event: ChangeEvent<HTMLInputElement>) {
-    const { name, value } = event.target
-    setValues((current) => ({ ...current, [name]: value }))
-    setError(null)
-    setSubmitted(null)
-  }
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-
-    if (
-      !values.trainName.trim() ||
-      !values.origin.trim() ||
-      !values.destination.trim() ||
-      !values.departureTime ||
-      !values.arrivalTime ||
-      !values.fare
-    ) {
-      setError("Please fill in every field before creating the train.")
-      return
-    }
-
-    console.log("Create train (demo only):", { ...values, capacity: 100 })
-    setSubmitted({ ...values })
-
-  }
+  const [state, formAction, isPending] = useActionState(
+    createTrainAction,
+    initialState
+  )
 
   return (
     <div className="rounded-2xl border border-rail-forest/12 bg-white/65 p-6 shadow-[0_24px_60px_-42px_rgba(16,61,48,0.45)] sm:p-7">
@@ -89,13 +30,13 @@ export function CreateTrainForm() {
             Train details
           </h2>
           <p className="mt-1 text-sm leading-6 text-rail-ink/65">
-            Enter the schedule and fare. This form is frontend-only for now, so
-            nothing is saved to the database.
+            Enter the schedule and fare. New trains are saved to the database
+            and start as pending.
           </p>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+      <form action={formAction} className="mt-6 space-y-5">
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-2 sm:col-span-2">
             <Label htmlFor="trainName">Train name / number</Label>
@@ -103,8 +44,6 @@ export function CreateTrainForm() {
               id="trainName"
               name="trainName"
               placeholder="e.g. Suborno Express 701"
-              value={values.trainName}
-              onChange={handleChange}
               required
             />
           </div>
@@ -115,8 +54,6 @@ export function CreateTrainForm() {
               id="origin"
               name="origin"
               placeholder="Departure station"
-              value={values.origin}
-              onChange={handleChange}
               required
             />
           </div>
@@ -127,8 +64,6 @@ export function CreateTrainForm() {
               id="destination"
               name="destination"
               placeholder="Arrival station"
-              value={values.destination}
-              onChange={handleChange}
               required
             />
           </div>
@@ -139,8 +74,6 @@ export function CreateTrainForm() {
               id="departureTime"
               name="departureTime"
               type="datetime-local"
-              value={values.departureTime}
-              onChange={handleChange}
               required
             />
           </div>
@@ -151,8 +84,6 @@ export function CreateTrainForm() {
               id="arrivalTime"
               name="arrivalTime"
               type="datetime-local"
-              value={values.arrivalTime}
-              onChange={handleChange}
               required
             />
           </div>
@@ -166,8 +97,6 @@ export function CreateTrainForm() {
               min="0"
               step="1"
               placeholder="0"
-              value={values.fare}
-              onChange={handleChange}
               required
             />
           </div>
@@ -181,16 +110,16 @@ export function CreateTrainForm() {
           </div>
         </div>
 
-        {error ? (
+        {state.status === "error" ? (
           <p
             role="alert"
             className="rounded-xl border border-destructive/25 bg-destructive/4 px-4 py-3 text-sm text-rail-ink/75"
           >
-            {error}
+            {state.message}
           </p>
         ) : null}
 
-        {submitted ? (
+        {state.status === "success" ? (
           <div
             role="status"
             className="flex items-start gap-3 rounded-xl border border-rail-green/20 bg-rail-green/6 px-4 py-3 text-sm text-rail-ink/75"
@@ -202,10 +131,9 @@ export function CreateTrainForm() {
             />
             <p>
               <span className="font-medium text-rail-forest">
-                Form submitted (demo only).
+                Train created.
               </span>{" "}
-              “{submitted.trainName}” was not saved because the database
-              connection is not implemented yet.
+              {state.message}
             </p>
           </div>
         ) : null}
@@ -213,9 +141,10 @@ export function CreateTrainForm() {
         <div className="flex items-center justify-end border-t border-rail-forest/10 pt-5">
           <Button
             type="submit"
+            disabled={isPending}
             className="bg-rail-green text-rail-cream hover:bg-rail-forest"
           >
-            Create train
+            {isPending ? "Creating…" : "Create train"}
           </Button>
         </div>
       </form>
