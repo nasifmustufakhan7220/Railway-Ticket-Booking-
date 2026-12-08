@@ -1,4 +1,3 @@
-
 import { ChevronDown } from "lucide-react"
 
 import { STATIONS } from "./constants"
@@ -7,16 +6,22 @@ export function StationSelect({
   id,
   value,
   onChange,
+  "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedBy,
 }: {
   id: string
   value: string
   onChange: (value: string) => void
+  "aria-invalid"?: boolean
+  "aria-describedby"?: string
 }) {
   return (
     <div className="relative">
       <select
         id={id}
         value={value}
+        aria-invalid={ariaInvalid}
+        aria-describedby={ariaDescribedBy}
         onChange={(event) => onChange(event.target.value)}
         className="h-9 w-full appearance-none bg-transparent pr-7 font-ui text-[1rem] font-semibold text-rail-forest outline-none hover:bg-transparent focus:bg-transparent"
       >

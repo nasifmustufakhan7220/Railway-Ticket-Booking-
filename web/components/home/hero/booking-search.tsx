@@ -1,7 +1,7 @@
-
 "use client"
 
 import { useState, type FormEvent } from "react"
+import { useRouter } from "next/navigation"
 import {
   ArrowLeftRight,
   CalendarDays,
@@ -9,7 +9,7 @@ import {
   Search,
   Users,
 } from "lucide-react"
-import { motion } from "motion/react"
+import { motion, useReducedMotion } from "motion/react"
 
 import { buttonVariants } from "@/components/ui/button"
 import { EASE } from "@/lib/motion"
@@ -22,40 +22,107 @@ import { SearchField } from "./search-field"
 import { StationSelect } from "./station-select"
 import { focusRing } from "./styles"
 
+type SearchErrors = {
+  from?: string
+  to?: string
+  date?: string
+}
+
+type BookingSearchProps = {
+  reduceMotion?: boolean | null
+  initialFrom?: string
+  initialTo?: string
+  initialDate?: string
+  initialPassengers?: string
+}
+
 export function BookingSearch({
   reduceMotion,
-}: {
-  reduceMotion: boolean | null
-}) {
-  const [from, setFrom] = useState<string>("Dhaka")
-  const [to, setTo] = useState<string>("Chattogram")
-  const [date, setDate] = useState("")
-  const [passengers, setPassengers] = useState("1")
+  initialFrom = "Dhaka",
+  initialTo = "Chattogram",
+  initialDate = "",
+  initialPassengers = "1",
+}: BookingSearchProps) {
+  const router = useRouter()
+  const prefersReducedMotion = useReducedMotion()
+  const resolvedReduceMotion =
+    reduceMotion === undefined ? prefersReducedMotion : reduceMotion
+  const [from, setFrom] = useState<string>(initialFrom)
+  const [to, setTo] = useState<string>(initialTo)
+  const [date, setDate] = useState(initialDate)
+  const [passengers, setPassengers] = useState(initialPassengers)
   const [swapCount, setSwapCount] = useState(0)
   const [status, setStatus] = useState("")
+  const [errors, setErrors] = useState<SearchErrors>({})
+
+  function clearError(field: keyof SearchErrors) {
+    setErrors((current) => {
+      if (!current[field]) {
+        return current
+      }
+
+      const next = { ...current }
+      delete next[field]
+      return next
+    })
+  }
 
   function swapStations() {
     setFrom(to)
     setTo(from)
     setSwapCount((count) => count + 1)
     setStatus("")
+    setErrors({})
   }
 
   function chooseRoute(route: PopularRoute) {
     setFrom(route.from)
     setTo(route.to)
     setStatus(`Route set: ${route.from} to ${route.to}.`)
+    clearError("from")
+    clearError("to")
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setStatus("Search preview only. Live train results are coming soon.")
+
+    const nextErrors: SearchErrors = {}
+
+    if (!from.trim()) {
+      nextErrors.from = "Select a departure station."
+    }
+
+    if (!to.trim()) {
+      nextErrors.to = "Select a destination station."
+    }
+
+    if (!date) {
+      nextErrors.date = "Select a journey date."
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors)
+      setStatus("")
+      return
+    }
+
+    setErrors({})
+    setStatus("")
+
+    const params = new URLSearchParams({
+      from: from.trim(),
+      to: to.trim(),
+      date,
+      passengers,
+    })
+
+    router.push(`/routes?${params.toString()}`)
   }
 
   return (
     <>
       <motion.div
-        initial={reduceMotion ? false : { y: 24 }}
+        initial={resolvedReduceMotion ? false : { y: 24 }}
         animate={{ y: 0 }}
         transition={{ duration: 0.65, delay: 0.2, ease: EASE }}
         className="mt-10 sm:mt-12"
@@ -63,6 +130,7 @@ export function BookingSearch({
         <form
           role="search"
           aria-label="Train search"
+          noValidate
           onSubmit={handleSubmit}
           className="rounded-2xl border border-rail-forest/12 bg-white p-2 shadow-[0_30px_70px_-38px_rgba(16,61,48,0.4),0_2px_8px_-4px_rgba(16,61,48,0.12)] md:p-2.5"
         >
@@ -71,6 +139,7 @@ export function BookingSearch({
               <SearchField
                 id="from-station"
                 label="From"
+                error={errors.from}
                 leading={
                   <FieldLeading>
                     <span className="size-1.5 rounded-full bg-current" />
@@ -80,7 +149,12 @@ export function BookingSearch({
                 <StationSelect
                   id="from-station"
                   value={from}
-                  onChange={setFrom}
+                  aria-invalid={Boolean(errors.from)}
+                  aria-describedby={errors.from ? "from-station-error" : undefined}
+                  onChange={(value) => {
+                    setFrom(value)
+                    clearError("from")
+                  }}
                 />
               </SearchField>
 
@@ -93,7 +167,7 @@ export function BookingSearch({
                   type="button"
                   onClick={swapStations}
                   aria-label="Swap from and to stations"
-                  whileTap={reduceMotion ? undefined : { scale: 0.94 }}
+                  whileTap={resolvedReduceMotion ? undefined : { scale: 0.94 }}
                   className={cn(
                     "relative z-10 grid size-11 place-items-center rounded-full border border-rail-forest/20 bg-white text-rail-forest shadow-[0_6px_16px_-10px_rgba(16,61,48,0.5)] transition-colors hover:border-rail-orange/70 hover:bg-rail-orange/10 hover:text-rail-forest",
                     focusRing
@@ -102,7 +176,7 @@ export function BookingSearch({
                   <motion.span
                     animate={{ rotate: swapCount * 180 }}
                     transition={
-                      reduceMotion
+                      resolvedReduceMotion
                         ? { duration: 0 }
                         : { type: "spring", stiffness: 320, damping: 22 }
                     }
@@ -119,19 +193,30 @@ export function BookingSearch({
               <SearchField
                 id="to-station"
                 label="To"
+                error={errors.to}
                 leading={
                   <FieldLeading tone="orange">
                     <span className="size-1.5 rounded-full bg-current" />
                   </FieldLeading>
                 }
               >
-                <StationSelect id="to-station" value={to} onChange={setTo} />
+                <StationSelect
+                  id="to-station"
+                  value={to}
+                  aria-invalid={Boolean(errors.to)}
+                  aria-describedby={errors.to ? "to-station-error" : undefined}
+                  onChange={(value) => {
+                    setTo(value)
+                    clearError("to")
+                  }}
+                />
               </SearchField>
             </div>
 
             <SearchField
               id="journey-date"
               label="Journey date"
+              error={errors.date}
               leading={
                 <FieldLeading>
                   <CalendarDays
@@ -146,7 +231,12 @@ export function BookingSearch({
                 id="journey-date"
                 type="date"
                 value={date}
-                onChange={(event) => setDate(event.target.value)}
+                aria-invalid={Boolean(errors.date)}
+                aria-describedby={errors.date ? "journey-date-error" : undefined}
+                onChange={(event) => {
+                  setDate(event.target.value)
+                  clearError("date")
+                }}
                 className="h-9 w-full min-w-0 bg-transparent font-ui text-[1rem] font-semibold text-rail-forest scheme-light outline-none [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-55"
               />
             </SearchField>
@@ -211,7 +301,7 @@ export function BookingSearch({
       </motion.div>
 
       <motion.div
-        initial={reduceMotion ? false : { y: 14 }}
+        initial={resolvedReduceMotion ? false : { y: 14 }}
         animate={{ y: 0 }}
         transition={{ duration: 0.5, delay: 0.32, ease: EASE }}
         className="mt-3"

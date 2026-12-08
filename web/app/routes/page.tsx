@@ -1,13 +1,27 @@
 import type { Metadata } from "next"
-import { Search } from "lucide-react"
+
+import { BookingSearch } from "@/components/home/hero/booking-search"
 
 export const metadata: Metadata = {
-  title: "Find trains — Bangladesh Railway",
+  title: "Find trains – Bangladesh Railway",
   description:
     "Search intercity trains by origin, destination, and travel date.",
 }
 
-export default function FindTrainsPage() {
+type FindTrainsPageProps = {
+  searchParams: Promise<{
+    from?: string
+    to?: string
+    date?: string
+    passengers?: string
+  }>
+}
+
+export default async function FindTrainsPage({
+  searchParams,
+}: FindTrainsPageProps) {
+  const params = await searchParams
+
   return (
     <main
       id="main-content"
@@ -23,18 +37,16 @@ export default function FindTrainsPage() {
           </h1>
           <p className="mt-3 text-[0.9375rem] leading-7 text-rail-ink/70">
             Search is public: anyone can look up a train and check the route
-            without signing in. Train search will be implemented here.
+            without signing in.
           </p>
         </div>
 
-        <div className="mt-6 flex items-start gap-3 rounded-2xl border border-dashed border-rail-forest/20 bg-white/40 px-6 py-10 text-sm text-rail-ink/60">
-          <Search
-            aria-hidden="true"
-            className="mt-0.5 size-4 shrink-0 text-rail-green"
-            strokeWidth={1.9}
-          />
-          <p>Search tools are not available yet.</p>
-        </div>
+        <BookingSearch
+          initialFrom={params.from}
+          initialTo={params.to}
+          initialDate={params.date}
+          initialPassengers={params.passengers}
+        />
       </div>
     </main>
   )
