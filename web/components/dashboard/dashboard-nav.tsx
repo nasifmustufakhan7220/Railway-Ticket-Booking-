@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   LayoutDashboard,
+  PlusSquare,
   Ticket,
   TrainFront,
   Users,
@@ -52,6 +53,12 @@ const linksByRole: Record<Role, NavItem[]> = {
       icon: TrainFront,
     },
     {
+      href: "/dashboard/trains/create",
+      label: "Create train",
+      description: "Add a new schedule",
+      icon: PlusSquare,
+    },
+    {
       href: "/dashboard/bookings",
       label: "Bookings",
       description: "All booking records",
@@ -82,8 +89,8 @@ const linksByRole: Record<Role, NavItem[]> = {
 }
 
 function isActive(pathname: string, href: string) {
-  if (href === "/dashboard") {
-    return pathname === "/dashboard"
+  if (href === "/dashboard" || href === "/dashboard/trains") {
+    return pathname === href
   }
 
   return pathname === href || pathname.startsWith(`${href}/`)

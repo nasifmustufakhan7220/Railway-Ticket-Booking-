@@ -1,4 +1,3 @@
-import { redirect } from 'next/navigation';
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 
@@ -22,6 +21,11 @@ const DASHBOARD_RULES: DashboardRule[] = [
     roles: ["OPERATOR", "ADMIN"],
   },
   {
+    // Only Operators can open the create-train form.
+    pattern: /^\/dashboard\/trains\/create(?:\/|$)/,
+    roles: ["OPERATOR"],
+  },
+  {
     pattern: /^\/dashboard\/trains(?:\/|$)/,
     roles: ["OPERATOR", "ADMIN"],
   },
@@ -43,7 +47,7 @@ const DASHBOARD_RULES: DashboardRule[] = [
  */
 async function getSessionRole(cookie: string | null): Promise<string | null> {
   if (!cookie) {
-    return redirect("/login")
+    return null
   }
 
   const baseUrl = process.env.API_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL
