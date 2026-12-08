@@ -24,7 +24,7 @@ export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const { data: session, isPending } =authClient.useSession();
-  const { isSigningOut, signOut } = useSignOut()
+  const { isSigningOut, signOutUser } = useSignOut()
   const user = session?.user
 
   useEffect(() => {
@@ -89,7 +89,7 @@ export function SiteHeader() {
             <div className="hidden sm:block">
               <UserMenu
                 user={user}
-                onSignOut={signOut}
+                signOutUser={signOutUser}
                 isSigningOut={isSigningOut}
               />
             </div>
@@ -169,7 +169,7 @@ export function SiteHeader() {
         user={user ?? null}
         isPending={isPending}
         isSigningOut={isSigningOut}
-        onSignOut={signOut}
+        onSignOut={signOutUser}
         onNavigate={() => setMenuOpen(false)}
       />
     </motion.header>

@@ -13,11 +13,11 @@ import { focusRing } from "./styles"
 
 export function UserMenu({
   user,
-  onSignOut,
+  signOutUser,
   isSigningOut,
 }: {
   user: SessionUser
-  onSignOut: () => void
+  signOutUser: () => void
   isSigningOut: boolean
 }) {
   const reduceMotion = useReducedMotion()
@@ -59,7 +59,7 @@ export function UserMenu({
 
   function handleSignOut() {
     setOpen(false)
-    onSignOut()
+    signOutUser()
   }
 
   return (

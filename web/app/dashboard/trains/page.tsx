@@ -84,7 +84,7 @@ export default async function DashboardTrainsPage() {
                     <TrainCard
                       train={train}
                       action={
-                        <AcceptTrainButton trainName={train.trainName} />
+                        <AcceptTrainButton trainId={train._id} trainName={train.trainName} />
                       }
                     />
                   </li>

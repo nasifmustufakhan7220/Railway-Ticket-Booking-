@@ -1,59 +1,71 @@
 "use client"
 
-import { useState } from "react"
+import { useActionState } from "react"
 import { CircleCheckBig, Loader2 } from "lucide-react"
 
+import {
+  acceptTrainAction,
+  type AcceptTrainState,
+} from "@/app/dashboard/trains/actions"
 import { Button } from "@/components/ui/button"
 
-type AcceptState = "idle" | "loading" | "accepted"
-
-const ACCEPT_DELAY_MS = 800
+const initialState: AcceptTrainState = { status: "idle", message: "" }
 
 /**
- * Frontend-only Accept button. Clicking it shows a short loading state, then
- * an "Accepted" disabled state. The API call will replace the timer later.
+ * Accepts a pending train through the server action. The action re-checks the
+ * session and the API re-checks the Admin role, so the button is only a
+ * convenience, never the authorization.
  */
-export function AcceptTrainButton({ trainName }: { trainName: string }) {
-  const [state, setState] = useState<AcceptState>("idle")
+export function AcceptTrainButton({
+  trainId,
+  trainName,
+}: {
+  trainId: string
+  trainName: string
+}) {
+  const [state, formAction, isPending] = useActionState(
+    acceptTrainAction,
+    initialState
+  )
 
-  function handleAccept() {
-    if (state !== "idle") {
-      return
-    }
-
-    setState("loading")
-
-    // Placeholder for the real accept action.
-    window.setTimeout(() => {
-      setState("accepted")
-    }, ACCEPT_DELAY_MS)
-  }
+  const isAccepted = state.status === "success"
 
   return (
-    <Button
-      type="button"
-      onClick={handleAccept}
-      disabled={state !== "idle"}
-      aria-label={`Accept ${trainName}`}
-      className="bg-rail-green text-rail-cream hover:bg-rail-forest"
-    >
-      {state === "idle" ? (
-        "Accept"
-      ) : state === "loading" ? (
-        <>
-          <Loader2
-            aria-hidden="true"
-            className="animate-spin"
-            strokeWidth={2}
-          />
-          Accepting…
-        </>
-      ) : (
-        <>
-          <CircleCheckBig aria-hidden="true" strokeWidth={2} />
-          Accepted
-        </>
-      )}
-    </Button>
+    <form action={formAction} className="flex flex-col items-end gap-1.5">
+      <input type="hidden" name="trainId" value={trainId} />
+
+      <Button
+        type="submit"
+        aria-label={`Accept ${trainName}`}
+        className="bg-rail-green text-rail-cream hover:bg-rail-forest"
+      >
+        {isAccepted ? (
+          <>
+            <CircleCheckBig aria-hidden="true" strokeWidth={2} />
+            Accepted
+          </>
+        ) : isPending ? (
+          <>
+            <Loader2
+              aria-hidden="true"
+              className="animate-spin"
+              strokeWidth={2}
+            />
+            Accepting…
+          </>
+        ) : (
+          "Accept"
+        )}
+      </Button>
+
+      {state.status === "error" ? (
+        <p
+          role="alert"
+          className="max-w-56 text-right text-xs leading-5 text-destructive"
+        >
+          {state.message}
+        </p>
+      ) : null}
+    </form>
   )
 }
