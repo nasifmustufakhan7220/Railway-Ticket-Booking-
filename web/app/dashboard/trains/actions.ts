@@ -82,6 +82,7 @@ export async function createTrainAction(
   }
 
   revalidatePath("/dashboard/trains")
+  revalidatePath("/dashboard/trains/pending")
 
   return {
     status: "success",
@@ -132,6 +133,7 @@ export async function acceptTrainAction(
   }
 
   revalidatePath("/dashboard/trains")
+  revalidatePath("/dashboard/trains/pending")
 
   return { status: "success", message: "Train accepted." }
 }

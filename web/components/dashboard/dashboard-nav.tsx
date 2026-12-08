@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
+  Clock3,
   LayoutDashboard,
   PlusSquare,
   Ticket,
@@ -51,6 +52,12 @@ const linksByRole: Record<Role, NavItem[]> = {
       label: "Manage trains",
       description: "Schedules and fares",
       icon: TrainFront,
+    },
+    {
+      href: "/dashboard/trains/pending",
+      label: "Pending trains",
+      description: "Awaiting admin approval",
+      icon: Clock3,
     },
     {
       href: "/dashboard/trains/create",

@@ -1,6 +1,7 @@
 "use client"
 
-import { useActionState } from "react"
+import { useActionState, useEffect } from "react"
+import { useRouter } from "next/navigation"
 import { CircleCheckBig, TrainFront } from "lucide-react"
 
 import {
@@ -14,10 +15,17 @@ import { Label } from "@/components/ui/label"
 const initialState: CreateTrainState = { status: "idle", message: "" }
 
 export function CreateTrainForm() {
+  const router = useRouter()
   const [state, formAction, isPending] = useActionState(
     createTrainAction,
     initialState
   )
+
+  useEffect(() => {
+    if (state.status === "success") {
+      router.push("/dashboard/trains/pending")
+    }
+  }, [state.status, router])
 
   return (
     <div className="rounded-2xl border border-rail-forest/12 bg-white/65 p-6 shadow-[0_24px_60px_-42px_rgba(16,61,48,0.45)] sm:p-7">

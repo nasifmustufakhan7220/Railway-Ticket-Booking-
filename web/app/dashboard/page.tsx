@@ -3,6 +3,7 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 import {
   ArrowRight,
+  Clock3,
   Ticket,
   TrainFront,
   Users,
@@ -13,7 +14,7 @@ import type { Role } from "@/lib/roles"
 import { getSessionUser } from "@/lib/server/session"
 
 export const metadata: Metadata = {
-  title: "Dashboard — Bangladesh Railway",
+  title: "Dashboard – Bangladesh Railway",
   description: "Role-based account and operations overview.",
 }
 
@@ -45,6 +46,12 @@ const modulesByRole: Record<Role, ModuleCard[]> = {
       title: "Manage trains",
       description: "Create trains and update schedules and fares.",
       icon: TrainFront,
+    },
+    {
+      href: "/dashboard/trains/pending",
+      title: "Pending trains",
+      description: "Review trains waiting for admin approval.",
+      icon: Clock3,
     },
     {
       href: "/dashboard/bookings",
