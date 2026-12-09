@@ -21,8 +21,53 @@ export type AcceptTrainResult =
   | { ok: true; train: Train }
   | { ok: false; reason: "NOT_FOUND" | "NOT_PENDING" };
 
+export type SearchTrainsInput = {
+  origin: string;
+  destination: string;
+  departureDate: string;
+};
+
 const loadAllTrains = async (): Promise<Train[]> => {
   return trainCollection.find().toArray();
+};
+
+const loadAcceptedTrains = async (): Promise<Train[]> => {
+  return trainCollection
+    .find({ status: "ACCEPTED" })
+    .sort({ departureTime: 1 })
+    .toArray();
+};
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function exactCaseInsensitive(value: string): RegExp {
+  return new RegExp(`^${escapeRegExp(value.trim())}$`, "i");
+}
+
+function departureDatePrefix(value: string): RegExp {
+  // DAMB-001/AMB-004: departure-date matching semantics are deferred.
+  // Minimal public-search match: compare the YYYY-MM-DD date portion against
+  // the stored departureTime string (datetime-local format).
+  const date = value.trim().slice(0, 10);
+  return new RegExp(`^${escapeRegExp(date)}`);
+}
+
+/**
+ * Public train search. Returns only ACCEPTED (live) trains matching the
+ * requested origin, destination, and departure date. No reservation is created.
+ */
+const searchTrains = async (input: SearchTrainsInput): Promise<Train[]> => {
+  return trainCollection
+    .find({
+      status: "ACCEPTED",
+      origin: { $regex: exactCaseInsensitive(input.origin) },
+      destination: { $regex: exactCaseInsensitive(input.destination) },
+      departureTime: { $regex: departureDatePrefix(input.departureDate) },
+    })
+    .sort({ departureTime: 1 })
+    .toArray();
 };
 
 /**
@@ -30,7 +75,10 @@ const loadAllTrains = async (): Promise<Train[]> => {
  * server-owned and never come from the request body. The operator fields are
  * taken from the verified session, not from the client.
  */
-const createTrain = async (input: CreateTrainInput,operator: TrainOperator,): Promise<Train> => {
+const createTrain = async (
+  input: CreateTrainInput,
+  operator: TrainOperator,
+): Promise<Train> => {
   const now = new Date().toISOString();
 
   const train: Train = {
@@ -95,6 +143,8 @@ const acceptTrain = async (trainId: string): Promise<AcceptTrainResult> => {
 
 export default {
   loadAllTrains,
+  loadAcceptedTrains,
+  searchTrains,
   createTrain,
   acceptTrain,
 };

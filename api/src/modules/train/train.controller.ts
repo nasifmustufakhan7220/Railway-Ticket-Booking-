@@ -72,7 +72,47 @@ function validateCreateTrainBody(body: unknown): ValidationResult {
   };
 }
 
-const getAllTrains = async (_req: Request, res: Response) => {
+function readQueryValue(value: unknown): string | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const trimmed = value.trim();
+  return trimmed ? trimmed : null;
+}
+
+const getAllTrains = async (req: Request, res: Response) => {
+  const origin = readQueryValue(req.query.origin) ?? readQueryValue(req.query.from);
+  const destination =
+    readQueryValue(req.query.destination) ?? readQueryValue(req.query.to);
+  const departureDate =
+    readQueryValue(req.query.departureDate) ?? readQueryValue(req.query.date);
+
+  const hasAnySearchParam = Boolean(origin || destination || departureDate);
+  const hasAllSearchParams = Boolean(origin && destination && departureDate);
+
+  if (hasAnySearchParam && !hasAllSearchParams) {
+    sendError(
+      res,
+      400,
+      "VALIDATION_ERROR",
+      "origin, destination, and departureDate are required for train search.",
+    );
+    return;
+  }
+
+  if (hasAllSearchParams) {
+    const trains = await trainService.searchTrains({
+      origin: origin as string,
+      destination: destination as string,
+      departureDate: departureDate as string,
+    });
+
+    res.send({ data: trains });
+    return;
+  }
+
+  // Backward-compatible list for existing dashboard callers.
   const trains = await trainService.loadAllTrains();
   res.send({ data: trains });
 };
@@ -85,7 +125,9 @@ const createTrain = async (req: Request, res: Response) => {
     return;
   }
 
-  const session = res.locals.session as | {user?: { id?: unknown; name?: unknown; email?: unknown };}| undefined;
+  const session = res.locals.session as
+    | { user?: { id?: unknown; name?: unknown; email?: unknown } }
+    | undefined;
 
   const user = session?.user;
   const operatorId = typeof user?.id === "string" ? user.id : null;
