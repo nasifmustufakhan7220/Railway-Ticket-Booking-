@@ -1,6 +1,9 @@
 import type { Request, Response } from "express";
+import { fromNodeHeaders } from "better-auth/node";
 
+import { auth } from "../../lib/auth.ts";
 import { sendError } from "../../lib/http-error.ts";
+import { isRole } from "../../lib/roles.ts";
 import trainService, { type CreateTrainInput } from "./train.service.ts";
 
 type ValidationResult =
@@ -81,12 +84,30 @@ function readQueryValue(value: unknown): string | null {
   return trimmed ? trimmed : null;
 }
 
+function readPassengerCount(value: unknown): number | undefined {
+  const raw = readQueryValue(value);
+
+  if (!raw) {
+    return undefined;
+  }
+
+  const count = Number(raw);
+
+  if (!Number.isInteger(count) || count < 1) {
+    return undefined;
+  }
+
+  return count;
+}
+
 const getAllTrains = async (req: Request, res: Response) => {
   const origin = readQueryValue(req.query.origin) ?? readQueryValue(req.query.from);
   const destination =
     readQueryValue(req.query.destination) ?? readQueryValue(req.query.to);
   const departureDate =
     readQueryValue(req.query.departureDate) ?? readQueryValue(req.query.date);
+  const view = readQueryValue(req.query.view);
+  const passengers = readPassengerCount(req.query.passengers);
 
   const hasAnySearchParam = Boolean(origin || destination || departureDate);
   const hasAllSearchParams = Boolean(origin && destination && departureDate);
@@ -101,19 +122,49 @@ const getAllTrains = async (req: Request, res: Response) => {
     return;
   }
 
+  // Public search: only ACCEPTED (live) trains matching the criteria.
   if (hasAllSearchParams) {
     const trains = await trainService.searchTrains({
       origin: origin as string,
       destination: destination as string,
       departureDate: departureDate as string,
+      passengers,
     });
 
     res.send({ data: trains });
     return;
   }
 
-  // Backward-compatible list for existing dashboard callers.
-  const trains = await trainService.loadAllTrains();
+  // Management view: Operator/Admin dashboard needs pending + accepted trains.
+  // Role is derived from the server-owned session (never from the request).
+  if (view === "manage") {
+    const session = await auth.api.getSession({
+      headers: fromNodeHeaders(req.headers),
+    });
+    const role = (session?.user as { role?: unknown } | undefined)?.role;
+
+    if (!session?.user) {
+      sendError(res, 401, "UNAUTHENTICATED", "Authentication required.");
+      return;
+    }
+
+    if (!isRole(role) || (role !== "OPERATOR" && role !== "ADMIN")) {
+      sendError(
+        res,
+        403,
+        "FORBIDDEN",
+        "You do not have permission to perform this action.",
+      );
+      return;
+    }
+
+    const trains = await trainService.loadAllTrains();
+    res.send({ data: trains });
+    return;
+  }
+
+  // Public default: list accepted trains only (pending trains are not public).
+  const trains = await trainService.loadAcceptedTrains(passengers);
   res.send({ data: trains });
 };
 

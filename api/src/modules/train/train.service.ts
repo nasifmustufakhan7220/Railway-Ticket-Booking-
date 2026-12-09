@@ -25,17 +25,29 @@ export type SearchTrainsInput = {
   origin: string;
   destination: string;
   departureDate: string;
+  passengers?: number;
 };
 
 const loadAllTrains = async (): Promise<Train[]> => {
   return trainCollection.find().toArray();
 };
 
-const loadAcceptedTrains = async (): Promise<Train[]> => {
-  return trainCollection
+function hasEnoughSeats(train: Train, passengers?: number): boolean {
+  if (!passengers || passengers < 1) {
+    return true;
+  }
+
+  const remainingSeats = Math.max(0, train.capacity - train.confirmedCount);
+  return remainingSeats >= passengers;
+}
+
+const loadAcceptedTrains = async (passengers?: number): Promise<Train[]> => {
+  const trains = await trainCollection
     .find({ status: "ACCEPTED" })
     .sort({ departureTime: 1 })
     .toArray();
+
+  return trains.filter((train) => hasEnoughSeats(train, passengers));
 };
 
 function escapeRegExp(value: string): string {
@@ -59,7 +71,7 @@ function departureDatePrefix(value: string): RegExp {
  * requested origin, destination, and departure date. No reservation is created.
  */
 const searchTrains = async (input: SearchTrainsInput): Promise<Train[]> => {
-  return trainCollection
+  const trains = await trainCollection
     .find({
       status: "ACCEPTED",
       origin: { $regex: exactCaseInsensitive(input.origin) },
@@ -68,6 +80,8 @@ const searchTrains = async (input: SearchTrainsInput): Promise<Train[]> => {
     })
     .sort({ departureTime: 1 })
     .toArray();
+
+  return trains.filter((train) => hasEnoughSeats(train, input.passengers));
 };
 
 /**

@@ -39,14 +39,57 @@ export type AcceptTrainResult =
   | { ok: false; message: string }
 
 /**
- * Loads every train through the API. The API returns pending and accepted
- * trains; each dashboard page decides which ones to display.
+ * Loads every train through the API for dashboard management views.
+ * The API returns pending and accepted trains only for authorized staff.
  */
 export async function listTrains(): Promise<DashboardTrain[]> {
   const cookie = await getCookieHeader()
 
-  const response = await fetch(getApiUrl("/api/v1/trains"), {
+  const response = await fetch(getApiUrl("/api/v1/trains?view=manage"), {
     headers: { cookie },
+    cache: "no-store",
+  })
+
+  if (!response.ok) {
+    throw new Error(`Failed to load trains (${response.status}).`)
+  }
+
+  const payload = (await response.json()) as { data?: unknown }
+
+  if (!Array.isArray(payload.data)) {
+    return []
+  }
+
+  return payload.data as DashboardTrain[]
+}
+
+export type PublicTrainSearchInput = {
+  from?: string
+  to?: string
+  date?: string
+  passengers?: string
+}
+
+/**
+ * Loads public trains for the Find trains page.
+ * With no search params, the API returns all ACCEPTED trains.
+ * With search params, the API returns matching ACCEPTED trains only.
+ * When passengers is provided, only trains with enough remaining seats are returned.
+ */
+export async function listPublicTrains(
+  input: PublicTrainSearchInput = {}
+): Promise<DashboardTrain[]> {
+  const params = new URLSearchParams()
+
+  if (input.from?.trim()) params.set("from", input.from.trim())
+  if (input.to?.trim()) params.set("to", input.to.trim())
+  if (input.date?.trim()) params.set("date", input.date.trim())
+  if (input.passengers?.trim()) params.set("passengers", input.passengers.trim())
+
+  const query = params.toString()
+  const path = query ? `/api/v1/trains?${query}` : "/api/v1/trains"
+
+  const response = await fetch(getApiUrl(path), {
     cache: "no-store",
   })
 
