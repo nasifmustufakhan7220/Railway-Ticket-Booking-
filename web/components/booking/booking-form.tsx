@@ -1,11 +1,13 @@
 "use client"
 
 import { useState } from "react"
-import { UserRound } from "lucide-react"
+import { Loader2, UserRound } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { useRouter } from "next/dist/client/components/navigation"
+import { getSessionUser } from "@/lib/server/session"
 
 type BookingFormProps = {
   defaultPassengerName: string
@@ -32,6 +34,8 @@ export function BookingForm({
   to,
   date,
 }: BookingFormProps) {
+  const router = useRouter()
+  const [loading, setLoading] = useState(false)
   const count = normalizePassengerCount(passengerCount)
   const [passengerNames, setPassengerNames] = useState<string[]>(() =>
     Array.from({ length: count }, (_, index) =>
@@ -43,6 +47,25 @@ export function BookingForm({
     setPassengerNames((current) =>
       current.map((name, nameIndex) => (nameIndex === index ? value : name))
     )
+  }
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setLoading(true)
+    const currentPath = window.location.pathname + window.location.search;
+    const user = await getSessionUser()
+    if (!user) {
+      router.push(`/login?next=${encodeURIComponent(currentPath)}`)
+    }
+    setTimeout(() => {
+      const params = new URLSearchParams()
+      params.set("from", from || "")
+      params.set("to", to || "")
+      params.set("date", date || "")
+      params.set("passengerCount", count.toString())
+      router.push(`/booking/${trainId}?${params.toString()}`)
+      console.log("Runs after 2 seconds")
+    }, 2000)
   }
 
   return (
@@ -81,7 +104,7 @@ export function BookingForm({
         </p>
       </div>
 
-      <form className="mt-6 space-y-5" onSubmit={(event) => event.preventDefault()}>
+      <form className="mt-6 space-y-5" onSubmit={handleSubmit}>
         <div className="space-y-4">
           {passengerNames.map((name, index) => {
             const fieldId = `passenger-name-${index + 1}`
@@ -106,10 +129,18 @@ export function BookingForm({
 
         <div className="flex items-center justify-end border-t border-rail-forest/10 pt-5">
           <Button
+            disabled={loading}
             type="submit"
-            className="bg-rail-green text-rail-cream hover:bg-rail-forest"
+            className={`bg-rail-green ${loading ? "cursor-not-allowed opacity-50" : "hover:bg-rail-forest"} text-rail-cream`}
           >
-            Continue
+            {loading ? (
+              <>
+                <Loader2 aria-hidden="true" className="animate-spin" />{" "}
+                Loading...
+              </>
+            ) : (
+              "Continue"
+            )}
           </Button>
         </div>
       </form>

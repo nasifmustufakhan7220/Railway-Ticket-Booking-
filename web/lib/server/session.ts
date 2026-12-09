@@ -1,3 +1,4 @@
+"use server"
 import { isRole, type Role } from "@/lib/roles"
 import { getApiUrl, getCookieHeader } from "@/lib/server/api"
 

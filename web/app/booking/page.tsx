@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 
 import { BookingForm } from "@/components/booking/booking-form"
 import { getSessionUser } from "@/lib/server/session"
+import Link from "next/link"
 
 export const metadata: Metadata = {
   title: "Booking – Bangladesh Railway",
@@ -77,12 +78,12 @@ export default async function BookingPage({ searchParams }: BookingPageProps) {
           />
 
           <p>
-            <a
+            <Link
               href={returnPath}
               className="text-sm font-medium text-rail-green underline decoration-rail-green/35 underline-offset-4 hover:text-rail-forest"
             >
               Back to Find trains
-            </a>
+            </Link>
           </p>
         </div>
       </div>
