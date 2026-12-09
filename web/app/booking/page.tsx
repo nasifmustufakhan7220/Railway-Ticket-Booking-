@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
+import { BookingForm } from "@/components/booking/booking-form"
 import { getSessionUser } from "@/lib/server/session"
-import Link from "next/link"
 
 export const metadata: Metadata = {
   title: "Booking – Bangladesh Railway",
@@ -45,6 +45,7 @@ export default async function BookingPage({ searchParams }: BookingPageProps) {
   }
 
   const returnPath = buildRoutesReturnPath(params)
+  const passengerCount = Number(params.passengers ?? "1")
 
   return (
     <main
@@ -57,39 +58,31 @@ export default async function BookingPage({ searchParams }: BookingPageProps) {
             Booking
           </p>
           <h1 className="mt-2 font-display text-3xl font-semibold tracking-[-0.02em] text-rail-forest sm:text-4xl">
-            Select seats
+            Passenger details
           </h1>
           <p className="mt-3 text-[0.9375rem] leading-7 text-rail-ink/70">
-            Booking details will be implemented here.
+            Review your details before continuing. You can change the passenger
+            name if needed.
           </p>
         </div>
 
-        <div className="mt-6 rounded-2xl border border-rail-forest/12 bg-white/65 p-6 text-sm text-rail-ink/75">
+        <div className="mt-8 space-y-4">
+          <BookingForm
+            defaultPassengerName={user.name}
+            passengerCount={passengerCount}
+            trainId={params.trainId}
+            from={params.from}
+            to={params.to}
+            date={params.date}
+          />
+
           <p>
-            <span className="font-medium text-rail-forest">Train ID:</span>{" "}
-            {params.trainId ?? "Not selected"}
-          </p>
-          <p className="mt-2">
-            <span className="font-medium text-rail-forest">Passengers:</span>{" "}
-            {params.passengers ?? "1"}
-          </p>
-          <p className="mt-2">
-            <span className="font-medium text-rail-forest">Route:</span>{" "}
-            {params.from && params.to
-              ? `${params.from} to ${params.to}`
-              : "Not specified"}
-          </p>
-          <p className="mt-2">
-            <span className="font-medium text-rail-forest">Date:</span>{" "}
-            {params.date ?? "Not specified"}
-          </p>
-          <p className="mt-4">
-            <Link
+            <a
               href={returnPath}
-              className="font-medium text-rail-green underline decoration-rail-green/35 underline-offset-4 hover:text-rail-forest"
+              className="text-sm font-medium text-rail-green underline decoration-rail-green/35 underline-offset-4 hover:text-rail-forest"
             >
               Back to Find trains
-            </Link>
+            </a>
           </p>
         </div>
       </div>
