@@ -20,6 +20,18 @@ type SignInErrors = {
 const textLink =
   "rounded-sm font-medium text-rail-green underline decoration-rail-green/35 underline-offset-4 transition-colors hover:text-rail-forest hover:decoration-rail-forest/60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-rail-green"
 
+function getSafeNextPath(value: string | null) {
+  if (!value) {
+    return "/"
+  }
+
+  if (!value.startsWith("/") || value.startsWith("//")) {
+    return "/"
+  }
+
+  return value
+}
+
 export function SignInForm() {
   const router = useRouter()
   const [email, setEmail] = useState("")
@@ -98,7 +110,11 @@ export function SignInForm() {
         return
       }
 
-      router.replace("/")
+      const nextPath = getSafeNextPath(
+        new URLSearchParams(window.location.search).get("next")
+      )
+
+      router.replace(nextPath)
       router.refresh()
     } catch {
       setFormError(

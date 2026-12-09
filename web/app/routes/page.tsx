@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import Link from "next/link"
 
 import { BookingSearch } from "@/components/home/hero/booking-search"
 import { listPublicTrains, type DashboardTrain } from "@/lib/server/trains"
@@ -181,12 +182,18 @@ export default async function FindTrainsPage({
                       </dl>
 
                       <div className="mt-5 flex justify-end border-t border-rail-forest/10 pt-4">
-                        <button
-                          type="button"
+                        <Link
+                          href={`/booking?${new URLSearchParams({
+                            trainId: train._id,
+                            ...(params.from ? { from: params.from } : {}),
+                            ...(params.to ? { to: params.to } : {}),
+                            ...(params.date ? { date: params.date } : {}),
+                            ...(params.passengers ? { passengers: params.passengers } : {}),
+                          }).toString()}`}
                           className="inline-flex h-10 items-center justify-center rounded-xl bg-rail-green px-5 text-sm font-semibold text-rail-cream transition-colors hover:bg-rail-forest focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rail-green"
                         >
                           Select seats
-                        </button>
+                        </Link>
                       </div>
                     </article>
                   </li>
