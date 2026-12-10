@@ -12,6 +12,8 @@ import {
 
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { getSessionUser } from "@/lib/server/session"
+import { redirect } from "next/navigation"
 
 export const metadata: Metadata = {
   title: "Review and pay – Bangladesh Railway",
@@ -27,26 +29,14 @@ type BookingDetailsPageProps = {
     date?: string
     passengers?: string
     passengerCount?: string
+    passengersName?: string
   }>
 }
 
-// Temporary placeholder values until the booking flow is wired to the API.
-const DUMMY_PASSENGER_NAMES = [
-  "Ayesha Rahman",
-  "Rahim Rahman",
-  "Nusrat Jahan",
-  "Tanvir Ahmed",
-]
-const DUMMY_TRAIN_NAME = "Subarna Express"
-const DUMMY_TRAIN_NUMBER = "701"
-const DUMMY_DEPARTURE_TIME = "07:30"
-const DUMMY_ARRIVAL_TIME = "12:15"
-const DUMMY_FARE = 750
-const DUMMY_EMAIL = "ayesha@example.com"
 
 function parsePassengerCount(value?: string) {
   const count = Number(value ?? "2")
-
+  
   if (!Number.isInteger(count) || count < 1) {
     return 1
   }
@@ -60,22 +50,24 @@ function formatFare(amount: number) {
 
 function formatJourneyDate(value: string) {
   const date = new Date(`${value}T00:00:00+06:00`)
-
+  
   if (Number.isNaN(date.getTime())) {
     return value
   }
-
+  
   return new Intl.DateTimeFormat("en-BD", {
     dateStyle: "full",
     timeZone: "Asia/Dhaka",
   }).format(date)
 }
 
+
 function buildFindTrainsHref(params: {
   from?: string
   to?: string
   date?: string
   passengers?: string
+  passengersName?: string
 }) {
   const search = new URLSearchParams()
 
@@ -83,28 +75,37 @@ function buildFindTrainsHref(params: {
   if (params.to) search.set("to", params.to)
   if (params.date) search.set("date", params.date)
   if (params.passengers) search.set("passengers", params.passengers)
+  if (params.passengersName) search.set("passengersName", params.passengersName)
 
   const query = search.toString()
   return query ? `/routes?${query}` : "/routes"
 }
 
-const labelClass =
-  "text-[0.6875rem] font-semibold tracking-[0.12em] text-rail-ink/50 uppercase"
+const labelClass ="text-[0.6875rem] font-semibold tracking-[0.12em] text-rail-ink/50 uppercase"
 
 export default async function BookingDetailsPage({
   params,
   searchParams,
 }: BookingDetailsPageProps) {
   const { bookingId } = await params
-  const search = await searchParams
+  const search = await searchParams;
+  const user = await getSessionUser();
+  if(!user || user.role !== "PASSENGER"){
+    const currentPath = search;
+    const returnPath = `/booking/${bookingId}?${new URLSearchParams(currentPath).toString()}`
+    redirect(`/login?next=${encodeURIComponent(returnPath)}`);
+  }
+const DUMMY_TRAIN_NAME = "Subarna Express"
+const DUMMY_TRAIN_NUMBER = "701"
+const DUMMY_DEPARTURE_TIME = "07:30"
+const DUMMY_ARRIVAL_TIME = "12:15"
+const DUMMY_FARE = 750
+const DUMMY_EMAIL = user?.email
 
   const passengerCount = parsePassengerCount(
     search.passengers ?? search.passengerCount
   )
-  const passengers = Array.from(
-    { length: passengerCount },
-    (_, index) => DUMMY_PASSENGER_NAMES[index] ?? `Passenger ${index + 1}`
-  )
+  const passengers = search.passengersName?.split(",") || [];
 
   const origin = search.from ?? "Dhaka"
   const destination = search.to ?? "Chattogram"

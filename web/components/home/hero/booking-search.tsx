@@ -50,7 +50,7 @@ export function BookingSearch({
   const [from, setFrom] = useState<string>(initialFrom)
   const [to, setTo] = useState<string>(initialTo)
   const [date, setDate] = useState(initialDate)
-  const [passengers, setPassengers] = useState(initialPassengers)
+  const [passengersCount, setPassengersCount] = useState(initialPassengers)
   const [swapCount, setSwapCount] = useState(0)
   const [status, setStatus] = useState("")
   const [errors, setErrors] = useState<SearchErrors>({})
@@ -113,7 +113,7 @@ export function BookingSearch({
       from: from.trim(),
       to: to.trim(),
       date,
-      passengers,
+      passengersCount,
     })
 
     router.push(`/routes?${params.toString()}`)
@@ -257,8 +257,8 @@ export function BookingSearch({
               <div className="relative">
                 <select
                   id="passengers"
-                  value={passengers}
-                  onChange={(event) => setPassengers(event.target.value)}
+                  value={passengersCount}
+                  onChange={(event) => setPassengersCount(event.target.value)}
                   className="h-9 w-full appearance-none bg-transparent pr-7 font-ui text-[1rem] font-semibold text-rail-forest outline-none hover:bg-transparent focus:bg-transparent"
                 >
                   {PASSENGER_COUNTS.map((count) => (

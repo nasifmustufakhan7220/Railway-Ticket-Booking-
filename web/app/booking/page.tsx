@@ -23,14 +23,14 @@ function buildRoutesReturnPath(params: {
   from?: string
   to?: string
   date?: string
-  passengers?: string
+  passengersCount?: string
 }) {
   const search = new URLSearchParams()
 
   if (params.from) search.set("from", params.from)
   if (params.to) search.set("to", params.to)
   if (params.date) search.set("date", params.date)
-  if (params.passengers) search.set("passengers", params.passengers)
+  if (params.passengersCount) search.set("passengers", params.passengersCount)
 
   const query = search.toString()
   return query ? `/routes?${query}` : "/routes"

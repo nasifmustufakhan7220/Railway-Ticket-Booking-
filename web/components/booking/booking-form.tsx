@@ -63,8 +63,8 @@ export function BookingForm({
       params.set("to", to || "")
       params.set("date", date || "")
       params.set("passengerCount", count.toString())
+      params.set("passengersName", passengerNames.toString())
       router.push(`/booking/${trainId}?${params.toString()}`)
-      console.log("Runs after 2 seconds")
     }, 2000)
   }
 
