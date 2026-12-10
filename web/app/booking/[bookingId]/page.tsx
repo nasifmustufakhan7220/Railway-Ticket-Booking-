@@ -29,7 +29,6 @@ type BookingDetailsPageProps = {
     from?: string
     to?: string
     date?: string
-    passengers?: string
     passengerCount?: string
     passengersName?: string
   }>
@@ -68,7 +67,7 @@ function buildFindTrainsHref(params: {
   from?: string
   to?: string
   date?: string
-  passengers?: string
+  passengerCount?: string
   passengersName?: string
 }) {
   const search = new URLSearchParams()
@@ -76,7 +75,7 @@ function buildFindTrainsHref(params: {
   if (params.from) search.set("from", params.from)
   if (params.to) search.set("to", params.to)
   if (params.date) search.set("date", params.date)
-  if (params.passengers) search.set("passengers", params.passengers)
+  if (params.passengerCount) search.set("passengerCount", params.passengerCount)
   if (params.passengersName) search.set("passengersName", params.passengersName)
 
   const query = search.toString()
@@ -109,7 +108,7 @@ const DUMMY_FARE = train?.fare ?? 500;
 const DUMMY_EMAIL = user?.email
 
   const passengerCount = parsePassengerCount(
-    search.passengers ?? search.passengerCount
+    search.passengerCount ?? search.passengerCount
   )
   const passengers = search.passengersName?.split(",") || [];
 
@@ -121,7 +120,7 @@ const DUMMY_EMAIL = user?.email
     from: search.from,
     to: search.to,
     date: search.date,
-    passengers: search.passengers ?? search.passengerCount,
+    passengerCount: search.passengerCount ?? search.passengerCount,
   })
 
   return (

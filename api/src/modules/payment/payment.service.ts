@@ -4,6 +4,7 @@ const loadAllPayments = async(): Promise<Payment[]>=>{
     return paymentCollection.find().toArray();
 }
 
+
 export default{
     loadAllPayments
 }

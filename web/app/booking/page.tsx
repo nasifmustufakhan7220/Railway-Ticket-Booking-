@@ -15,7 +15,7 @@ type BookingPageProps = {
     from?: string
     to?: string
     date?: string
-    passengers?: string
+    passengerCount?: string
   }>
 }
 
@@ -23,14 +23,14 @@ function buildRoutesReturnPath(params: {
   from?: string
   to?: string
   date?: string
-  passengersCount?: string
+  passengerCount?: string
 }) {
   const search = new URLSearchParams()
 
   if (params.from) search.set("from", params.from)
   if (params.to) search.set("to", params.to)
   if (params.date) search.set("date", params.date)
-  if (params.passengersCount) search.set("passengers", params.passengersCount)
+  if (params.passengerCount) search.set("passengerCount", params.passengerCount)
 
   const query = search.toString()
   return query ? `/routes?${query}` : "/routes"
@@ -45,8 +45,9 @@ export default async function BookingPage({ searchParams }: BookingPageProps) {
     redirect(`/login?next=${encodeURIComponent(returnPath)}`)
   }
 
+  console.log("Booking page params:", params)
   const returnPath = buildRoutesReturnPath(params)
-  const passengerCount = Number(params.passengers ?? "1")
+  const passengerCount = Number(params.passengerCount ?? "1")
 
   return (
     <main

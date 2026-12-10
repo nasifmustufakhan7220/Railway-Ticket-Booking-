@@ -33,7 +33,7 @@ type BookingSearchProps = {
   initialFrom?: string
   initialTo?: string
   initialDate?: string
-  initialPassengers?: string
+  initialPassengerCount?: string
 }
 
 export function BookingSearch({
@@ -41,7 +41,7 @@ export function BookingSearch({
   initialFrom = "Dhaka",
   initialTo = "Chattogram",
   initialDate = "",
-  initialPassengers = "1",
+  initialPassengerCount  = "1",
 }: BookingSearchProps) {
   const router = useRouter()
   const prefersReducedMotion = useReducedMotion()
@@ -50,7 +50,7 @@ export function BookingSearch({
   const [from, setFrom] = useState<string>(initialFrom)
   const [to, setTo] = useState<string>(initialTo)
   const [date, setDate] = useState(initialDate)
-  const [passengersCount, setPassengersCount] = useState(initialPassengers)
+  const [passengerCount , setpassengerCount ] = useState(initialPassengerCount)
   const [swapCount, setSwapCount] = useState(0)
   const [status, setStatus] = useState("")
   const [errors, setErrors] = useState<SearchErrors>({})
@@ -113,7 +113,7 @@ export function BookingSearch({
       from: from.trim(),
       to: to.trim(),
       date,
-      passengersCount,
+      passengerCount ,
     })
 
     router.push(`/routes?${params.toString()}`)
@@ -256,9 +256,9 @@ export function BookingSearch({
             >
               <div className="relative">
                 <select
-                  id="passengers"
-                  value={passengersCount}
-                  onChange={(event) => setPassengersCount(event.target.value)}
+                  id="passengerCount"
+                  value={passengerCount }
+                  onChange={(event) => setpassengerCount (event.target.value)}
                   className="h-9 w-full appearance-none bg-transparent pr-7 font-ui text-[1rem] font-semibold text-rail-forest outline-none hover:bg-transparent focus:bg-transparent"
                 >
                   {PASSENGER_COUNTS.map((count) => (

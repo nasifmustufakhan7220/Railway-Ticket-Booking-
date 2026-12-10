@@ -25,7 +25,7 @@ export type SearchTrainsInput = {
   origin: string;
   destination: string;
   departureDate: string;
-  passengers?: number;
+  passengerCount?: number;
 };
 
 const loadAllTrains = async (): Promise<Train[]> => {
@@ -44,22 +44,22 @@ const getTrainById = async (trainId: string): Promise<Train | null> => {
   });
 }
 
-function hasEnoughSeats(train: Train, passengers?: number): boolean {
-  if (!passengers || passengers < 1) {
+function hasEnoughSeats(train: Train, passengerCount?: number): boolean {
+  if (!passengerCount || passengerCount < 1) {
     return true;
   }
 
   const remainingSeats = Math.max(0, train.capacity - train.confirmedCount);
-  return remainingSeats >= passengers;
+  return remainingSeats >= passengerCount;
 }
 
-const loadAcceptedTrains = async (passengers?: number): Promise<Train[]> => {
+const loadAcceptedTrains = async (passengerCount?: number): Promise<Train[]> => {
   const trains = await trainCollection
     .find({ status: "ACCEPTED" })
     .sort({ departureTime: 1 })
     .toArray();
 
-  return trains.filter((train) => hasEnoughSeats(train, passengers));
+  return trains.filter((train) => hasEnoughSeats(train, passengerCount));
 };
 
 function escapeRegExp(value: string): string {
@@ -93,7 +93,7 @@ const searchTrains = async (input: SearchTrainsInput): Promise<Train[]> => {
     .sort({ departureTime: 1 })
     .toArray();
 
-  return trains.filter((train) => hasEnoughSeats(train, input.passengers));
+  return trains.filter((train) => hasEnoughSeats(train, input.passengerCount));
 };
 
 /**

@@ -111,7 +111,7 @@ const getAllTrains = async (req: Request, res: Response) => {
   const departureDate =
     readQueryValue(req.query.departureDate) ?? readQueryValue(req.query.date);
   const view = readQueryValue(req.query.view);
-  const passengers = readPassengerCount(req.query.passengers);
+  const passengerCount  = readPassengerCount(req.query.passengerCount );
 
   const hasAnySearchParam = Boolean(origin || destination || departureDate);
   const hasAllSearchParams = Boolean(origin && destination && departureDate);
@@ -132,7 +132,7 @@ const getAllTrains = async (req: Request, res: Response) => {
       origin: origin as string,
       destination: destination as string,
       departureDate: departureDate as string,
-      passengers,
+      passengerCount: passengerCount ,
     });
 
     res.send({ data: trains });
@@ -168,7 +168,7 @@ const getAllTrains = async (req: Request, res: Response) => {
   }
 
   // Public default: list accepted trains only (pending trains are not public).
-  const trains = await trainService.loadAcceptedTrains(passengers);
+  const trains = await trainService.loadAcceptedTrains(passengerCount);
   res.send({ data: trains });
 };
 

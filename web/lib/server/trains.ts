@@ -85,7 +85,7 @@ export type PublicTrainSearchInput = {
   from?: string
   to?: string
   date?: string
-  passengers?: string
+  passengerCount?: string
 }
 
 /**
@@ -102,7 +102,7 @@ export async function listPublicTrains(
   if (input.from?.trim()) params.set("from", input.from.trim())
   if (input.to?.trim()) params.set("to", input.to.trim())
   if (input.date?.trim()) params.set("date", input.date.trim())
-  if (input.passengers?.trim()) params.set("passengers", input.passengers.trim())
+  if (input.passengerCount?.trim()) params.set("passengerCount", input.passengerCount.trim())
 
   const query = params.toString()
   const path = query ? `/api/v1/trains?${query}` : "/api/v1/trains"

@@ -15,7 +15,7 @@ type FindTrainsPageProps = {
     from?: string
     to?: string
     date?: string
-    passengersCount?: string
+    passengerCount?: string
   }>
 }
 
@@ -55,9 +55,9 @@ export default async function FindTrainsPage({
       from: params.from,
       to: params.to,
       date: params.date,
-      passengers: params.passengersCount,
+      passengerCount: params.passengerCount,
     })
-    console.log("Trains loaded:", params.passengersCount)
+    console.log("Trains loaded:", params.passengerCount)
   } catch {
     loadError =
       "We could not load trains right now. Check that the API server is running, then refresh this page."
@@ -86,7 +86,7 @@ export default async function FindTrainsPage({
           initialFrom={params.from}
           initialTo={params.to}
           initialDate={params.date}
-          initialPassengers={params.passengersCount}
+          initialPassengerCount={params.passengerCount}
         />
 
         <section aria-labelledby="train-results-heading" className="mt-10">
@@ -189,7 +189,7 @@ export default async function FindTrainsPage({
                             ...(params.from ? { from: params.from } : {}),
                             ...(params.to ? { to: params.to } : {}),
                             ...(params.date ? { date: params.date } : {}),
-                            ...(params.passengersCount ? { passengers: params.passengersCount } : {}),
+                            ...(params.passengerCount ? { passengerCount: params.passengerCount } : {}),
                           }).toString()}`}
                           className="inline-flex h-10 items-center justify-center rounded-xl bg-rail-green px-5 text-sm font-semibold text-rail-cream transition-colors hover:bg-rail-forest focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rail-green"
                         >
