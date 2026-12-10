@@ -3,7 +3,6 @@ import Link from "next/link"
 import {
   ArrowLeft,
   Check,
-  CreditCard,
   Lock,
   ShieldCheck,
   TrainFront,
@@ -16,6 +15,7 @@ import { getSessionUser } from "@/lib/server/session"
 import { redirect } from "next/navigation"
 import { getTrainByID } from "@/lib/server/trains"
 import { formatDateTime } from "@/app/routes/page"
+import BookingConfirmButton from "@/components/booking/BookingConfirmButton"
 
 export const metadata: Metadata = {
   title: "Review and pay – Bangladesh Railway",
@@ -368,17 +368,7 @@ const DUMMY_EMAIL = user?.email
                 </div>
               </dl>
 
-              <button
-                type="button"
-                className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-rail-green px-5 text-sm font-semibold text-rail-cream transition-colors hover:bg-rail-forest focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rail-green"
-              >
-                <CreditCard
-                  aria-hidden="true"
-                  className="size-4"
-                  strokeWidth={1.9}
-                />
-                Continue to payment
-              </button>
+              <BookingConfirmButton bookingID={bookingId} passengersName={search.passengersName ?? ""}  passengerEmail={DUMMY_EMAIL ?? ""} passengerCount={search.passengerCount ?? "1"} totalPrice={totalFare}/>
 
               <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-rail-ink/55">
                 <Lock
