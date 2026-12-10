@@ -6,6 +6,7 @@ import trainController from "./train.controller.ts";
 export const trainRouter = Router();
 
 trainRouter.get("/", trainController.getAllTrains);
+trainRouter.get("/single/:trainId", trainController.getTrainById)
 
 // Only an Operator may create a train; the guard derives the role from the
 // server-owned session, so a client cannot claim a role in the body.

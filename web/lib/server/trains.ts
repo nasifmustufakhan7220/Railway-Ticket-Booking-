@@ -63,6 +63,24 @@ export async function listTrains(): Promise<DashboardTrain[]> {
   return payload.data as DashboardTrain[]
 }
 
+export async function getTrainByID(trainId: string): Promise<DashboardTrain | null> {
+  const response = await fetch(getApiUrl(`/api/v1/trains/single/${trainId}`), {
+    cache: "no-store",
+  })
+
+  if (!response.ok) {
+    throw new Error(`Failed to load train (${response.status}).`)
+  }
+
+  const payload = (await response.json()) as { data?: unknown }
+
+  if (!payload.data || typeof payload.data !== "object") {
+    return null
+  }
+
+  return payload.data as DashboardTrain
+}
+
 export type PublicTrainSearchInput = {
   from?: string
   to?: string

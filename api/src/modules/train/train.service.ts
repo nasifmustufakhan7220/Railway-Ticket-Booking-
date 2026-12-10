@@ -32,6 +32,18 @@ const loadAllTrains = async (): Promise<Train[]> => {
   return trainCollection.find().toArray();
 };
 
+const getTrainById = async (trainId: string): Promise<Train | null> => {
+  if (!ObjectId.isValid(trainId)) {
+    return null;
+  }
+
+  const objectId = new ObjectId(trainId);
+  return trainCollection.findOne({
+    _id: objectId,
+    status: "ACCEPTED",
+  });
+}
+
 function hasEnoughSeats(train: Train, passengers?: number): boolean {
   if (!passengers || passengers < 1) {
     return true;
@@ -161,4 +173,5 @@ export default {
   searchTrains,
   createTrain,
   acceptTrain,
+  getTrainById
 };

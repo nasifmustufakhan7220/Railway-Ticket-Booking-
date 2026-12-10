@@ -14,6 +14,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { getSessionUser } from "@/lib/server/session"
 import { redirect } from "next/navigation"
+import { getTrainByID } from "@/lib/server/trains"
+import { formatDateTime } from "@/app/routes/page"
 
 export const metadata: Metadata = {
   title: "Review and pay – Bangladesh Railway",
@@ -95,11 +97,15 @@ export default async function BookingDetailsPage({
     const returnPath = `/booking/${bookingId}?${new URLSearchParams(currentPath).toString()}`
     redirect(`/login?next=${encodeURIComponent(returnPath)}`);
   }
-const DUMMY_TRAIN_NAME = "Subarna Express"
-const DUMMY_TRAIN_NUMBER = "701"
-const DUMMY_DEPARTURE_TIME = "07:30"
-const DUMMY_ARRIVAL_TIME = "12:15"
-const DUMMY_FARE = 750
+  const train = await getTrainByID(bookingId);
+  console.log("Train details:", train);
+const DUMMY_TRAIN_NAME = train?.trainName
+
+const DUMMY_TRAIN_NUMBER = train?.trainName.split("Express")[1];
+console.log(DUMMY_TRAIN_NUMBER);
+const DUMMY_DEPARTURE_TIME =formatDateTime(train?.departureTime ?? "");
+const DUMMY_ARRIVAL_TIME = formatDateTime(train?.arrivalTime ?? "");
+const DUMMY_FARE = train?.fare ?? 500;
 const DUMMY_EMAIL = user?.email
 
   const passengerCount = parsePassengerCount(

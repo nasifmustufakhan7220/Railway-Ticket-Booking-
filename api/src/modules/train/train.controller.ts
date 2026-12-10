@@ -59,7 +59,10 @@ function validateCreateTrainBody(body: unknown): ValidationResult {
   const fare = parseFare(record.fare);
 
   if (fare === null) {
-    return { ok: false, message: "Field 'fare' must be a non-negative number." };
+    return {
+      ok: false,
+      message: "Field 'fare' must be a non-negative number.",
+    };
   }
 
   return {
@@ -101,7 +104,8 @@ function readPassengerCount(value: unknown): number | undefined {
 }
 
 const getAllTrains = async (req: Request, res: Response) => {
-  const origin = readQueryValue(req.query.origin) ?? readQueryValue(req.query.from);
+  const origin =
+    readQueryValue(req.query.origin) ?? readQueryValue(req.query.from);
   const destination =
     readQueryValue(req.query.destination) ?? readQueryValue(req.query.to);
   const departureDate =
@@ -167,6 +171,29 @@ const getAllTrains = async (req: Request, res: Response) => {
   const trains = await trainService.loadAcceptedTrains(passengers);
   res.send({ data: trains });
 };
+
+const getTrainById = async (req: Request, res: Response) => {
+  const trainId = req.params.trainId;
+
+  if (typeof trainId !== "string" || !trainId.trim()) {
+    sendError(res, 400, "VALIDATION_ERROR", "Invalid train id.");
+    return;
+  }
+
+  try {
+    const train = await trainService.getTrainById(trainId);
+
+    if (!train) {
+      sendError(res, 404, "NOT_FOUND", "Train not found.");
+      return;
+    }
+
+    res.send({ data: train });
+  } catch (error) {
+    console.error("Failed to get train by id:", error);
+    sendError(res, 500, "INTERNAL_ERROR", "Unable to retrieve the train.");
+  }
+}
 
 const createTrain = async (req: Request, res: Response) => {
   const validation = validateCreateTrainBody(req.body);
@@ -245,4 +272,5 @@ export default {
   getAllTrains,
   createTrain,
   acceptTrain,
+  getTrainById
 };
