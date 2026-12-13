@@ -12,8 +12,9 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { getSessionUser } from "@/lib/server/session"
-import { redirect } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import { getTrainByID } from "@/lib/server/trains"
+import { getBooking } from "@/lib/server/booking"
 import { formatDateTime } from "@/app/routes/page"
 import BookingConfirmButton from "@/components/booking/BookingConfirmButton"
 
@@ -34,16 +35,6 @@ type BookingDetailsPageProps = {
   }>
 }
 
-
-function parsePassengerCount(value?: string) {
-  const count = Number(value ?? "2")
-  
-  if (!Number.isInteger(count) || count < 1) {
-    return 1
-  }
-
-  return Math.min(count, 10)
-}
 
 function formatFare(amount: number) {
   return `BDT ${amount.toLocaleString("en-BD")}`
@@ -89,38 +80,45 @@ export default async function BookingDetailsPage({
   searchParams,
 }: BookingDetailsPageProps) {
   const { bookingId } = await params
-  const search = await searchParams;
-  const user = await getSessionUser();
-  if(!user || user.role !== "PASSENGER"){
-    const currentPath = search;
-    const returnPath = `/booking/${bookingId}?${new URLSearchParams(currentPath).toString()}`
-    redirect(`/login?next=${encodeURIComponent(returnPath)}`);
+  const search = await searchParams
+  const user = await getSessionUser()
+
+  if (!user || user.role !== "PASSENGER") {
+    const returnPath = `/booking/${bookingId}`
+    redirect(`/login?next=${encodeURIComponent(returnPath)}`)
   }
-  const train = await getTrainByID(bookingId);
-  console.log("Train details:", train);
-const DUMMY_TRAIN_NAME = train?.trainName
 
-const DUMMY_TRAIN_NUMBER = train?.trainName.split("Express")[1];
-console.log(DUMMY_TRAIN_NUMBER);
-const DUMMY_DEPARTURE_TIME =formatDateTime(train?.departureTime ?? "");
-const DUMMY_ARRIVAL_TIME = formatDateTime(train?.arrivalTime ?? "");
-const DUMMY_FARE = train?.fare ?? 500;
-const DUMMY_EMAIL = user?.email
+  // bookingId is a saved booking _id, not a train id. Load the booking first,
+  // then its train. The API enforces "own booking only" for passengers.
+  const booking = await getBooking(bookingId)
+  if (!booking) {
+    notFound()
+  }
 
-  const passengerCount = parsePassengerCount(
-    search.passengerCount ?? search.passengerCount
-  )
-  const passengers = search.passengersName?.split(",") || [];
+  const train = await getTrainByID(booking.trainId)
+  if (!train) {
+    notFound()
+  }
 
-  const origin = search.from ?? "Dhaka"
-  const destination = search.to ?? "Chattogram"
-  const journeyDate = search.date ?? "2026-12-10"
-  const totalFare = DUMMY_FARE * passengerCount
+  const passengerNames = booking.tickets.map((ticket) => ticket.passengerName)
+  const passengerCount = booking.quantity
+  const totalFare = train.fare * passengerCount
+
+  const DUMMY_TRAIN_NAME = train.trainName
+  const DUMMY_TRAIN_NUMBER = train.trainName.split("Express")[1] ?? ""
+  const DUMMY_DEPARTURE_TIME = formatDateTime(train.departureTime)
+  const DUMMY_ARRIVAL_TIME = formatDateTime(train.arrivalTime)
+  const DUMMY_FARE = train.fare
+  const DUMMY_EMAIL = user.email
+
+  const origin = search.from ?? train.origin
+  const destination = search.to ?? train.destination
+  const journeyDate = search.date ?? train.departureTime.slice(0, 10)
   const findTrainsHref = buildFindTrainsHref({
-    from: search.from,
-    to: search.to,
+    from: search.from ?? train.origin,
+    to: search.to ?? train.destination,
     date: search.date,
-    passengerCount: search.passengerCount ?? search.passengerCount,
+    passengerCount: String(passengerCount),
   })
 
   return (
@@ -290,7 +288,7 @@ const DUMMY_EMAIL = user?.email
 
               <form className="mt-6 space-y-5">
                 <div className="space-y-4">
-                  {passengers.map((name, index) => {
+                  {passengerNames.map((name, index) => {
                     const fieldId = `passenger-name-${index + 1}`
 
                     return (
@@ -368,7 +366,13 @@ const DUMMY_EMAIL = user?.email
                 </div>
               </dl>
 
-              <BookingConfirmButton bookingID={bookingId} passengersName={search.passengersName ?? ""}  passengerEmail={DUMMY_EMAIL ?? ""} passengerCount={search.passengerCount ?? "1"} totalPrice={totalFare}/>
+              <BookingConfirmButton
+                bookingID={bookingId}
+                passengersName={passengerNames.join(",")}
+                passengerEmail={DUMMY_EMAIL ?? ""}
+                passengerCount={String(passengerCount)}
+                totalPrice={totalFare}
+              />
 
               <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-rail-ink/55">
                 <Lock

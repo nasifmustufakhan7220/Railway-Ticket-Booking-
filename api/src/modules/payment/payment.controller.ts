@@ -58,6 +58,8 @@ const sslCommerzPayment = async (req: Request, res: Response) => {
     const sslcz = new SSLCommerzPayment(storeId, storePass, isLive);
     const apiResponse = await sslcz.init(data);
 
+    console.log("SSLCommerz init response:", JSON.stringify(apiResponse, null, 2));
+
     const gatewayPageURL = apiResponse?.GatewayPageURL;
     if (!gatewayPageURL) {
       return res.status(502).send({

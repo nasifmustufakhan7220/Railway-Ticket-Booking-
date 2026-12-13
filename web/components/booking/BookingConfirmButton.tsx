@@ -7,8 +7,6 @@ import { useRouter } from 'next/navigation';
 
 const BookingConfirmButton = ({ bookingID, passengersName, passengerEmail, passengerCount, totalPrice }: { bookingID: string, passengersName: string, passengerEmail: string, passengerCount: string, totalPrice: number }) => {
     const router = useRouter();
-    console.log(bookingID,passengersName,passengerEmail,passengerCount);
-
     const handelBookingConfirm = async ()=>{
       const response = await booking({bookingID, passengersName, passengerEmail, passengerCount, totalPrice});
       console.log(response);

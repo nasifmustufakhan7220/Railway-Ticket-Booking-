@@ -11,11 +11,16 @@ bookingRouter.get(
   bookingController.getAllBookings,
 );
 
-// UC-005 / AC-UC-005: authenticated Passenger submits a booking request.
-// Role is derived from the verified server-side session (requireRole), not
-// from client input. Controller validates Idempotency-Key and request body.
 bookingRouter.post(
-  "/",
+  "/createBooking",
   requireRole("PASSENGER"),
   bookingController.createBooking,
+);
+
+// Reads one saved booking. Passengers may read only their own booking;
+// staff may read any (enforced in booking.service.getBookingForUser).
+bookingRouter.get(
+  "/:bookingId",
+  requireRole("PASSENGER", "OPERATOR", "ADMIN"),
+  bookingController.getBooking,
 );

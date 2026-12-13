@@ -2,12 +2,13 @@
 
 import { useState } from "react"
 import { Loader2, UserRound } from "lucide-react"
+import { useRouter } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useRouter } from "next/dist/client/components/navigation"
-import { getSessionUser } from "@/lib/server/session"
+import { createBooking } from "@/lib/server/booking"
+
 
 type BookingFormProps = {
   defaultPassengerName: string
@@ -36,6 +37,7 @@ export function BookingForm({
 }: BookingFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const count = normalizePassengerCount(passengerCount)
   const [passengerNames, setPassengerNames] = useState<string[]>(() =>
     Array.from({ length: count }, (_, index) =>
@@ -51,21 +53,40 @@ export function BookingForm({
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    setLoading(true)
-    const currentPath = window.location.pathname + window.location.search;
-    const user = await getSessionUser()
-    if (!user) {
-      router.push(`/login?next=${encodeURIComponent(currentPath)}`)
+    setError(null)
+
+    if (!trainId) {
+      setError("No train was selected. Go back and select a train first.")
+      return
     }
-    setTimeout(() => {
-      const params = new URLSearchParams()
-      params.set("from", from || "")
-      params.set("to", to || "")
-      params.set("date", date || "")
-      params.set("passengerCount", count.toString())
-      params.set("passengersName", passengerNames.toString())
-      router.push(`/booking/${trainId}?${params.toString()}`)
-    }, 2000)
+
+    const names = passengerNames.map((name) => name.trim())
+    if (names.some((name) => name.length === 0)) {
+      setError("Enter a name for every passenger.")
+      return
+    }
+
+    setLoading(true)
+
+    try {
+      const result = await createBooking({
+        trainId,
+        quantity: count,
+        passengerNames: names,
+        idempotencyKey: crypto.randomUUID(),
+      })
+
+      if (!result.ok) {
+        setError(result.message)
+        return
+      }
+
+      router.push(`/booking/${result.data._id}`)
+    } catch {
+      setError("Could not create the booking. Please try again.")
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -127,6 +148,15 @@ export function BookingForm({
           })}
         </div>
 
+        {error ? (
+          <p
+            role="alert"
+            className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700"
+          >
+            {error}
+          </p>
+        ) : null}
+
         <div className="flex items-center justify-end border-t border-rail-forest/10 pt-5">
           <Button
             disabled={loading}
@@ -136,7 +166,7 @@ export function BookingForm({
             {loading ? (
               <>
                 <Loader2 aria-hidden="true" className="animate-spin" />{" "}
-                Loading...
+                Saving...
               </>
             ) : (
               "Continue"
