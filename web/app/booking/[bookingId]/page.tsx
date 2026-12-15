@@ -53,26 +53,6 @@ function formatJourneyDate(value: string) {
   }).format(date)
 }
 
-
-function buildFindTrainsHref(params: {
-  from?: string
-  to?: string
-  date?: string
-  passengerCount?: string
-  passengersName?: string
-}) {
-  const search = new URLSearchParams()
-
-  if (params.from) search.set("from", params.from)
-  if (params.to) search.set("to", params.to)
-  if (params.date) search.set("date", params.date)
-  if (params.passengerCount) search.set("passengerCount", params.passengerCount)
-  if (params.passengersName) search.set("passengersName", params.passengersName)
-
-  const query = search.toString()
-  return query ? `/routes?${query}` : "/routes"
-}
-
 const labelClass ="text-[0.6875rem] font-semibold tracking-[0.12em] text-rail-ink/50 uppercase"
 
 export default async function BookingDetailsPage({
@@ -114,12 +94,6 @@ export default async function BookingDetailsPage({
   const origin = search.from ?? train.origin
   const destination = search.to ?? train.destination
   const journeyDate = search.date ?? train.departureTime.slice(0, 10)
-  const findTrainsHref = buildFindTrainsHref({
-    from: search.from ?? train.origin,
-    to: search.to ?? train.destination,
-    date: search.date,
-    passengerCount: String(passengerCount),
-  })
 
   return (
     <main
@@ -129,7 +103,7 @@ export default async function BookingDetailsPage({
       <div className="mx-auto w-full max-w-310 px-5 py-10 sm:px-8 sm:py-12 lg:py-14">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <Link
-            href={findTrainsHref}
+            href={`/routes`}
             className="inline-flex items-center gap-2 text-sm font-medium text-rail-green underline decoration-rail-green/35 underline-offset-4 transition-colors hover:text-rail-forest hover:decoration-rail-forest/60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-rail-green"
           >
             <ArrowLeft aria-hidden="true" className="size-4" strokeWidth={1.9} />
