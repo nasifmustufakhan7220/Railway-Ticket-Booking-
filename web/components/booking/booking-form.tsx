@@ -1,179 +1,235 @@
 "use client"
 
 import { useState } from "react"
-import { Loader2, UserRound } from "lucide-react"
-import { useRouter } from "next/navigation"
 
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { createBooking } from "@/lib/server/booking"
-
-
-type BookingFormProps = {
-  defaultPassengerName: string
-  passengerCount: number
-  trainId?: string
-  from?: string
-  to?: string
-  date?: string
+export type BookingFormProps = {
+  trainId: string
+  trainName: string
+  origin: string
+  destination: string
+  departureTime: string
+  arrivalTime: string
+  fare: number
+  remainingSeats: number
+  initialPassengerCount: number
+  defaultFirstName?: string
 }
 
-function normalizePassengerCount(value: number) {
-  if (!Number.isInteger(value) || value < 1) {
-    return 1
-  }
+function formatFare(amount: number) {
+  return new Intl.NumberFormat("en-BD", {
+    style: "currency",
+    currency: "BDT",
+    maximumFractionDigits: 0,
+  }).format(amount)
+}
 
-  return Math.min(value, 10)
+function formatDateTime(value: string) {
+  return new Intl.DateTimeFormat("en-BD", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(value))
 }
 
 export function BookingForm({
-  defaultPassengerName,
-  passengerCount,
   trainId,
-  from,
-  to,
-  date,
+  trainName,
+  origin,
+  destination,
+  departureTime,
+  arrivalTime,
+  fare,
+  remainingSeats,
+  initialPassengerCount,
+  defaultFirstName = "",
 }: BookingFormProps) {
-  const router = useRouter()
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const count = normalizePassengerCount(passengerCount)
-  const [passengerNames, setPassengerNames] = useState<string[]>(() =>
-    Array.from({ length: count }, (_, index) =>
-      index === 0 ? defaultPassengerName : ""
-    )
+  const maxCount = Math.max(remainingSeats, 0)
+  const [quantity, setQuantity] = useState(() =>
+    Math.min(Math.max(initialPassengerCount, 1), Math.max(maxCount, 1)),
   )
+  // Prothom field e login kora user er name, baki gulo khali (manually lekha hobe)
+  const [passengerNames, setPassengerNames] = useState<string[]>(() =>
+    Array.from({ length: quantity }, (_, i) => (i === 0 ? defaultFirstName : "")),
+  )
+  const [pending, setPending] = useState(false)
 
-  function updatePassengerName(index: number, value: string) {
-    setPassengerNames((current) =>
-      current.map((name, nameIndex) => (nameIndex === index ? value : name))
+  const soldOut = maxCount === 0
+  const total = fare * quantity
+
+  // Seat count change hole name field er sonkhao change hobe (typed name gulo thakbe)
+  function changeQuantity(next: number) {
+    setQuantity(next)
+    setPassengerNames((names) =>
+      Array.from({ length: next }, (_, i) => names[i] ?? ""),
     )
   }
 
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+  function changeName(index: number, value: string) {
+    setPassengerNames((names) =>
+      names.map((name, i) => (i === index ? value : name)),
+    )
+  }
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setError(null)
-
-    if (!trainId) {
-      setError("No train was selected. Go back and select a train first.")
-      return
-    }
-
-    const names = passengerNames.map((name) => name.trim())
-    if (names.some((name) => name.length === 0)) {
-      setError("Enter a name for every passenger.")
-      return
-    }
-
-    setLoading(true)
-
+    setPending(true)
     try {
-      const result = await createBooking({
-        trainId,
-        quantity: count,
-        passengerNames: names,
-        idempotencyKey: crypto.randomUUID(),
-      })
-
-      if (!result.ok) {
-        setError(result.message)
-        return
-      }
-
-      router.push(`/booking/${result.data._id}`)
-    } catch {
-      setError("Could not create the booking. Please try again.")
+      const names = passengerNames.map((name) => name.trim())
+      // TODO (practice): call your create-booking action with { trainId, quantity, passengerNames: names }
+      console.log({ trainId, quantity, passengerNames: names })
     } finally {
-      setLoading(false)
+      setPending(false)
     }
   }
 
   return (
-    <div className="rounded-2xl border border-rail-forest/12 bg-white/65 p-6 shadow-[0_24px_60px_-42px_rgba(16,61,48,0.45)] sm:p-7">
-      <div className="flex items-start gap-3 border-b border-rail-forest/10 pb-5">
-        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-rail-green/10 text-rail-green">
-          <UserRound aria-hidden="true" className="size-5" strokeWidth={1.75} />
-        </span>
-        <div>
-          <h2 className="font-display text-xl font-semibold text-rail-forest">
-            Passenger information
-          </h2>
-          <p className="mt-1 text-sm leading-6 text-rail-ink/65">
-            Enter the passenger name for each ticket. You can edit the name
-            before continuing.
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-6 grid gap-4 rounded-xl border border-rail-forest/10 bg-rail-cream/35 p-4 text-sm text-rail-ink/75 sm:grid-cols-2">
-        <p>
-          <span className="font-medium text-rail-forest">Train ID:</span>{" "}
-          {trainId ?? "Not selected"}
+    <form
+      onSubmit={handleSubmit}
+      className="mx-auto grid w-full max-w-4xl gap-6 lg:grid-cols-[1fr_20rem]"
+    >
+      {/* Journey summary */}
+      <section className="rounded-2xl border border-rail-forest/12 bg-white/65 p-6 shadow-[0_20px_50px_-38px_rgba(16,61,48,0.45)]">
+        <p className="text-[0.6875rem] font-semibold tracking-[0.12em] text-rail-ink/50 uppercase">
+          Your journey
         </p>
-        <p>
-          <span className="font-medium text-rail-forest">Passengers:</span>{" "}
-          {count}
+        <h1 className="mt-2 font-display text-2xl font-semibold tracking-[-0.01em] text-rail-forest">
+          {trainName}
+        </h1>
+        <p className="mt-1 text-sm text-rail-ink/65">
+          {origin} to {destination}
         </p>
-        <p>
-          <span className="font-medium text-rail-forest">Route:</span>{" "}
-          {from && to ? `${from} to ${to}` : "Not specified"}
-        </p>
-        <p>
-          <span className="font-medium text-rail-forest">Journey date:</span>{" "}
-          {date ?? "Not specified"}
-        </p>
-      </div>
 
-      <form className="mt-6 space-y-5" onSubmit={handleSubmit}>
-        <div className="space-y-4">
-          {passengerNames.map((name, index) => {
-            const fieldId = `passenger-name-${index + 1}`
+        <dl className="mt-6 grid gap-4 sm:grid-cols-2">
+          <div>
+            <dt className="text-[0.6875rem] font-semibold tracking-[0.12em] text-rail-ink/50 uppercase">
+              Departure
+            </dt>
+            <dd className="mt-1 text-sm text-rail-ink/80">
+              {formatDateTime(departureTime)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[0.6875rem] font-semibold tracking-[0.12em] text-rail-ink/50 uppercase">
+              Arrival
+            </dt>
+            <dd className="mt-1 text-sm text-rail-ink/80">
+              {formatDateTime(arrivalTime)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[0.6875rem] font-semibold tracking-[0.12em] text-rail-ink/50 uppercase">
+              Fare per seat
+            </dt>
+            <dd className="mt-1 text-sm text-rail-ink/80">{formatFare(fare)}</dd>
+          </div>
+          <div>
+            <dt className="text-[0.6875rem] font-semibold tracking-[0.12em] text-rail-ink/50 uppercase">
+              Remaining seats
+            </dt>
+            <dd className="mt-1 text-sm text-rail-ink/80">
+              {maxCount}{" "}
+              <span className="text-rail-ink/50">(advisory until payment)</span>
+            </dd>
+          </div>
+        </dl>
 
-            return (
-              <div key={fieldId} className="space-y-2">
-                <Label htmlFor={fieldId}>Passenger {index + 1} name</Label>
-                <Input
-                  id={fieldId}
-                  name={fieldId}
-                  value={name}
-                  onChange={(event) =>
-                    updatePassengerName(index, event.target.value)
-                  }
-                  placeholder="Enter passenger name"
-                  autoComplete={index === 0 ? "name" : "off"}
-                />
-              </div>
-            )
-          })}
-        </div>
-
-        {error ? (
-          <p
-            role="alert"
-            className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700"
+        {/* Seat quantity stepper */}
+        <div className="mt-6 border-t border-rail-forest/10 pt-6">
+          <label
+            htmlFor="quantity"
+            className="text-sm font-semibold text-rail-forest"
           >
-            {error}
-          </p>
-        ) : null}
-
-        <div className="flex items-center justify-end border-t border-rail-forest/10 pt-5">
-          <Button
-            disabled={loading}
-            type="submit"
-            className={`bg-rail-green ${loading ? "cursor-not-allowed opacity-50" : "hover:bg-rail-forest"} text-rail-cream`}
-          >
-            {loading ? (
-              <>
-                <Loader2 aria-hidden="true" className="animate-spin" />{" "}
-                Saving...
-              </>
-            ) : (
-              "Continue"
-            )}
-          </Button>
+            Number of seats
+          </label>
+          <div className="mt-3 flex items-center gap-3">
+            <button
+              type="button"
+              aria-label="Decrease seats"
+              disabled={soldOut || quantity <= 1}
+              onClick={() => changeQuantity(quantity - 1)}
+              className="size-10 rounded-xl border border-rail-forest/20 text-lg font-semibold text-rail-forest transition-colors hover:bg-rail-green/8 disabled:opacity-40"
+            >
+              −
+            </button>
+            <output
+              id="quantity"
+              aria-live="polite"
+              className="w-10 text-center text-lg font-semibold text-rail-ink"
+            >
+              {soldOut ? 0 : quantity}
+            </output>
+            <button
+              type="button"
+              aria-label="Increase seats"
+              disabled={soldOut || quantity >= maxCount}
+              onClick={() => changeQuantity(quantity + 1)}
+              className="size-10 rounded-xl border border-rail-forest/20 text-lg font-semibold text-rail-forest transition-colors hover:bg-rail-green/8 disabled:opacity-40"
+            >
+              +
+            </button>
+          </div>
         </div>
-      </form>
-    </div>
+
+        {/* Passenger names: one field per seat */}
+        {!soldOut && (
+          <fieldset className="mt-6 border-t border-rail-forest/10 pt-6">
+            <legend className="text-sm font-semibold text-rail-forest">
+              Passenger {quantity === 1 ? "name" : "names"}
+            </legend>
+            <div className="mt-3 grid gap-4 sm:grid-cols-2">
+              {passengerNames.map((name, index) => (
+                <div key={index}>
+                  <label
+                    htmlFor={`passenger-${index}`}
+                    className="text-[0.6875rem] font-semibold tracking-[0.12em] text-rail-ink/50 uppercase"
+                  >
+                    Passenger {index + 1}
+                  </label>
+                  <input
+                    id={`passenger-${index}`}
+                    type="text"
+                    required
+                    autoComplete={index === 0 ? "name" : "off"}
+                    value={name}
+                    onChange={(e) => changeName(index, e.target.value)}
+                    placeholder="Full name"
+                    className="mt-1 h-10 w-full rounded-xl border border-rail-forest/20 bg-white/80 px-3 text-sm text-rail-ink outline-none focus-visible:border-rail-green focus-visible:ring-2 focus-visible:ring-rail-green/20"
+                  />
+                </div>
+              ))}
+            </div>
+          </fieldset>
+        )}
+      </section>
+
+      {/* Price summary + confirm */}
+      <aside className="h-fit rounded-2xl border border-rail-forest/12 bg-white/65 p-6 shadow-[0_20px_50px_-38px_rgba(16,61,48,0.45)] lg:sticky lg:top-24">
+        <p className="text-[0.6875rem] font-semibold tracking-[0.12em] text-rail-ink/50 uppercase">
+          Price summary
+        </p>
+        <div className="mt-4 flex justify-between text-sm text-rail-ink/75">
+          <span>
+            {formatFare(fare)} × {soldOut ? 0 : quantity}
+          </span>
+          <span>{formatFare(soldOut ? 0 : total)}</span>
+        </div>
+        <div className="mt-4 flex justify-between border-t border-rail-forest/10 pt-4 font-semibold text-rail-forest">
+          <span>Total</span>
+          <span>{formatFare(soldOut ? 0 : total)}</span>
+        </div>
+
+        <button
+          type="submit"
+          disabled={soldOut || pending}
+          className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-xl bg-rail-green px-5 text-sm font-semibold text-rail-cream transition-colors hover:bg-rail-forest focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rail-green disabled:opacity-50"
+        >
+          {soldOut ? "Sold out" : pending ? "Processing…" : "Confirm and pay"}
+        </button>
+
+        <p className="mt-3 text-xs text-rail-ink/55">
+          Seats are not held. Your booking is confirmed only after payment
+          succeeds.
+        </p>
+      </aside>
+    </form>
   )
 }
