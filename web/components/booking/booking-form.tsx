@@ -1,5 +1,6 @@
 "use client"
 
+import { createBooking } from "@/lib/server/booking"
 import { useState } from "react"
 
 export type BookingFormProps = {
@@ -49,7 +50,9 @@ export function BookingForm({
   // Prothom field e login kora user er name, baki gulo khali (manually lekha hobe)
   const [passengerNames, setPassengerNames] = useState<string[]>(() =>
     Array.from({ length: quantity }, (_, i) => (i === 0 ? defaultFirstName : "")),
-  )
+  );
+
+  const [response, setResponse] = useState<{ bookingId: string; amount: number } | null>(null);
   const [pending, setPending] = useState(false)
 
   const soldOut = maxCount === 0
@@ -74,8 +77,8 @@ export function BookingForm({
     setPending(true)
     try {
       const names = passengerNames.map((name) => name.trim())
-      // TODO (practice): call your create-booking action with { trainId, quantity, passengerNames: names }
-      console.log({ trainId, quantity, passengerNames: names })
+      const result = await createBooking({ trainId, quantity, passengerNames: names });
+      setResponse(result.data);
     } finally {
       setPending(false)
     }
@@ -222,7 +225,7 @@ export function BookingForm({
           disabled={soldOut || pending}
           className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-xl bg-rail-green px-5 text-sm font-semibold text-rail-cream transition-colors hover:bg-rail-forest focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rail-green disabled:opacity-50"
         >
-          {soldOut ? "Sold out" : pending ? "Processing…" : "Confirm and pay"}
+          {soldOut ? "Sold out" : pending ? "Processing…" : "Booking Confirm"}
         </button>
 
         <p className="mt-3 text-xs text-rail-ink/55">
