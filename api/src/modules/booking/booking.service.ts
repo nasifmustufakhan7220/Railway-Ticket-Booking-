@@ -47,3 +47,24 @@ export const createBooking = async (input: CreateBookingInput) => {
 
     return {bookingId: insertedId.toString(), amount}
 }
+
+export const getBookingById = async (bookingId: string, userId: string | undefined) => {
+    const id = new ObjectId(bookingId);
+    if (!ObjectId.isValid(id)) throw new Error("Invalid booking id.");
+    const booking = await bookingCollection.findOne({_id: id, userId});
+    if (!booking) throw new Error("Booking not found.");
+    const train = await trainCollection.findOne({_id: new ObjectId(booking?.trainId)});
+    if (!train) throw new Error("Train not found.");
+
+    const amount = train.fare * booking.quantity;
+    return {booking, amount};
+}
+
+export const getBookingWithAmount = async(bookingId: string, userId: string | undefined) => {
+    const booking = await bookingCollection.findOne({_id: new ObjectId(bookingId), userId});
+    if (!booking) throw new Error("Booking not found.");
+    const train = await trainCollection.findOne({_id: new ObjectId(booking.trainId)});
+    if (!train) throw new Error("Train not found.");
+    const amount = train.fare * booking.quantity;
+    return {train, amount};
+}

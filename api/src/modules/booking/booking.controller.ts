@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { auth } from "../../lib/auth.ts";
 import { fromNodeHeaders } from "better-auth/node";
-import { createBooking } from "./booking.service.ts";
+import { createBooking, getBookingById, getBookingWithAmount } from "./booking.service.ts";
 export interface CreateBooking {
   trainId: string;
   passengerNames: string[];
@@ -57,7 +57,42 @@ const bookingHandler = async (req: Request, res: Response) => {
   }
 };
 
+const getBookingHandler = async (req: Request, res: Response) => {
+  const session = await auth.api.getSession({
+    headers: fromNodeHeaders(req.headers),
+  });
+  const userId = session?.user.id;
+
+  const bookingId = req.params.bookingId;
+
+  if (!bookingId || typeof bookingId !== "string") {
+    return res.status(400).json({ error: { code: "INVALID_BOOKING_ID" } });
+  }
+
+  const response = await getBookingById(bookingId, userId);
+  return res.status(200).json(response);
+
+}
+
+const getBookingWithAmountHandler = async (req: Request, res: Response) => {
+  const session = await auth.api.getSession({
+    headers: fromNodeHeaders(req.headers),
+  });
+  const userId = session?.user.id;
+
+  const bookingId = req.params.bookingId;
+
+  if (!bookingId || typeof bookingId !== "string") {
+    return res.status(400).json({ error: { code: "INVALID_BOOKING_ID" } });
+  }
+
+  const response = await getBookingWithAmount(bookingId, userId);
+  return res.status(200).json(response);
+}
+
 
 export default{
-   bookingHandler
+   bookingHandler,
+   getBookingHandler,
+    getBookingWithAmountHandler
 }
