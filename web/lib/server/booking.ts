@@ -25,3 +25,24 @@ export const createBooking = async (input: unknown) => {
 
   return { ok: true as const, data: payload.data }
 }
+
+export const getBookingById = async (bookingId: string) => {
+    const cookie = await getCookieHeader();
+    const response = await fetch(getApiUrl(`/api/v1/booking/${bookingId}`), {
+        headers:{
+            cookie,
+        }
+    });
+    return response.json();
+}
+
+export const getBookingWithAmount = async (bookingId: string) => {
+    const cookie = await getCookieHeader();
+    const response = await fetch(getApiUrl(`/api/v1/booking/${bookingId}/amount`), {
+        headers:{
+            cookie,
+        }
+    });
+
+    return response.json();
+}

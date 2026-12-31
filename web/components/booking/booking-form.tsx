@@ -1,6 +1,7 @@
 "use client"
 
 import { createBooking } from "@/lib/server/booking"
+import { useRouter } from "next/navigation"
 import { useState } from "react"
 
 export type BookingFormProps = {
@@ -52,7 +53,7 @@ export function BookingForm({
     Array.from({ length: quantity }, (_, i) => (i === 0 ? defaultFirstName : "")),
   );
 
-  const [response, setResponse] = useState<{ bookingId: string; amount: number } | null>(null);
+  const router = useRouter();
   const [pending, setPending] = useState(false)
 
   const soldOut = maxCount === 0
@@ -66,7 +67,7 @@ export function BookingForm({
     )
   }
 
-  function changeName(index: number, value: string) {
+ function changeName(index: number, value: string) {
     setPassengerNames((names) =>
       names.map((name, i) => (i === index ? value : name)),
     )
@@ -78,7 +79,10 @@ export function BookingForm({
     try {
       const names = passengerNames.map((name) => name.trim())
       const result = await createBooking({ trainId, quantity, passengerNames: names });
-      setResponse(result.data);
+      if(result.ok){
+        router.push(`/payment/${result.data.bookingId}`);
+        return;
+      }
     } finally {
       setPending(false)
     }
