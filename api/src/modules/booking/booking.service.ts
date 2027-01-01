@@ -11,7 +11,9 @@ type CreateBookingInput = {
   passengerNames: string[];
 }
 
-export const createBooking = async (input: CreateBookingInput) => {
+export const createBooking = async (input: CreateBookingInput, idempotencyKey: string) => {
+    const existingBooking = await bookingCollection.findOne({userId: input.userId, idempotencyKey});
+    if(existingBooking) throw new Error("Duplicate booking request.");
     if (!ObjectId.isValid(input.trainId)) throw new Error("Invalid train id.");
 
     const train = await trainCollection.findOne({_id: new ObjectId(input.trainId)});
@@ -42,7 +44,8 @@ export const createBooking = async (input: CreateBookingInput) => {
         confirmedAt: null,
         refundNotice: null,
         createdAt: now,
-        updatedAt: now
+        updatedAt: now,
+        idempotencyKey
     });
 
     return {bookingId: insertedId.toString(), amount}

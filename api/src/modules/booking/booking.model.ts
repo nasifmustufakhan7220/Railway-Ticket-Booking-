@@ -19,7 +19,8 @@ export interface Booking {
   confirmedAt: Date | null
   refundNotice: { code: "REFUND_48H"; shownAt: Date } | null
   createdAt: Date
-  updatedAt: Date
+  updatedAt: Date,
+  idempotencyKey: string // idempotency key for booking creation
 }
 
 export const bookingCollection = db.collection<Booking>("bookings");

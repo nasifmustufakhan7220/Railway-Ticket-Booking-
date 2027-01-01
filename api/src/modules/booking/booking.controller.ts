@@ -44,12 +44,7 @@ const bookingHandler = async (req: Request, res: Response) => {
   }
 
   try{
-    const result = await createBooking({
-      userId: userId,
-      trainId,
-      quantity,
-      passengerNames,
-    });
+    const result = await createBooking({userId,trainId,quantity,passengerNames}, idempotencyKey);
     console.log(result);
     return res.status(201).json({data: result});
   }catch (err) {
