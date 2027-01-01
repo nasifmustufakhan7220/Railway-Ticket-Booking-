@@ -24,8 +24,6 @@ export const createBooking = async (input: CreateBookingInput, idempotencyKey: s
     const remainingSeats = train.capacity - input.quantity;
     if(remainingSeats < 0) throw new Error("Not enough seats available.");
 
-    const amount = train.fare * input.quantity;
-
     const providerTransactionId = `txn_${randomUUID()}`;
 
     const now = new Date();
@@ -48,7 +46,7 @@ export const createBooking = async (input: CreateBookingInput, idempotencyKey: s
         idempotencyKey
     });
 
-    return {bookingId: insertedId.toString(), amount}
+    return {bookingId: insertedId.toString()}
 }
 
 export const getBookingById = async (bookingId: string, userId: string | undefined) => {
