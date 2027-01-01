@@ -53,11 +53,12 @@ export function BookingForm({
     Array.from({ length: quantity }, (_, i) => (i === 0 ? defaultFirstName : "")),
   );
 
+  const [idempotencyKey]= useState(() => crypto.randomUUID());
+
   const router = useRouter();
   const [pending, setPending] = useState(false)
 
   const soldOut = maxCount === 0
-  const total = fare * quantity
 
   // Seat count change hole name field er sonkhao change hobe (typed name gulo thakbe)
   function changeQuantity(next: number) {
@@ -78,13 +79,13 @@ export function BookingForm({
     setPending(true)
     try {
       const names = passengerNames.map((name) => name.trim())
-      const result = await createBooking({ trainId, quantity, passengerNames: names });
+      const result = await createBooking({ trainId, quantity, passengerNames: names },  idempotencyKey );
       if(result.ok){
         router.push(`/payment/${result.data.bookingId}`);
         return;
       }
     } finally {
-      setPending(false)
+      setPending(false);
     }
   }
 
@@ -206,37 +207,19 @@ export function BookingForm({
             </div>
           </fieldset>
         )}
-      </section>
-
-      {/* Price summary + confirm */}
-      <aside className="h-fit rounded-2xl border border-rail-forest/12 bg-white/65 p-6 shadow-[0_20px_50px_-38px_rgba(16,61,48,0.45)] lg:sticky lg:top-24">
-        <p className="text-[0.6875rem] font-semibold tracking-[0.12em] text-rail-ink/50 uppercase">
-          Price summary
-        </p>
-        <div className="mt-4 flex justify-between text-sm text-rail-ink/75">
-          <span>
-            {formatFare(fare)} × {soldOut ? 0 : quantity}
-          </span>
-          <span>{formatFare(soldOut ? 0 : total)}</span>
-        </div>
-        <div className="mt-4 flex justify-between border-t border-rail-forest/10 pt-4 font-semibold text-rail-forest">
-          <span>Total</span>
-          <span>{formatFare(soldOut ? 0 : total)}</span>
-        </div>
+        
 
         <button
           type="submit"
-          disabled={soldOut || pending}
+          disabled={pending}
           className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-xl bg-rail-green px-5 text-sm font-semibold text-rail-cream transition-colors hover:bg-rail-forest focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rail-green disabled:opacity-50"
         >
-          {soldOut ? "Sold out" : pending ? "Processing…" : "Booking Confirm"}
+          {pending ? "Processing…" : "Booking Confirm"}
         </button>
 
-        <p className="mt-3 text-xs text-rail-ink/55">
-          Seats are not held. Your booking is confirmed only after payment
-          succeeds.
-        </p>
-      </aside>
+       
+      </section>
+      
     </form>
   )
 }
