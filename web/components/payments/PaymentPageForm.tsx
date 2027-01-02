@@ -67,10 +67,14 @@ export interface PaymentPageFormProps {
   }
 }
 
+const handlePayment = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+}
+
 const PaymentPageForm = ({ response, train }:  PaymentPageFormProps ) => {
   return (
     <div>
-      <form className="mx-auto mt-10 mb-10 grid w-full max-w-4xl gap-6 lg:grid-cols-[1fr_20rem]">
+      <form onSubmit={handlePayment} className="mx-auto mt-10 mb-10 grid w-full max-w-4xl gap-6 lg:grid-cols-[1fr_20rem]">
         {/* Journey summary */}
         <section className="rounded-2xl border border-rail-forest/12 bg-white/65 p-6 shadow-[0_20px_50px_-38px_rgba(16,61,48,0.45)]">
           <p className="text-[0.6875rem] font-semibold tracking-[0.12em] text-rail-ink/50 uppercase">
