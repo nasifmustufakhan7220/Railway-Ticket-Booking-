@@ -1,10 +1,12 @@
+import SSLCommerzPayment from "sslcommerz-lts";
 import { paymentCollection, type Payment } from "./payment.model.ts";
+import "dotenv/config";
 
 const loadAllPayments = async(): Promise<Payment[]>=>{
     return paymentCollection.find().toArray();
 }
 
-const initPayment =  () => {
+const initPayment = async()=>{
     const data = {
         total_amount: 100,
         currency: 'BDT',
@@ -35,7 +37,14 @@ const initPayment =  () => {
         ship_postcode: 1000,
         ship_country: 'Bangladesh',
     };
+
+     const sslcz = new SSLCommerzPayment(process.env.SSLCOMMERCE_STORE_ID, process.env.SSLCOMMERCE_STORE_PASS, process.env.SSLCOMMERCE_STORE_IS_LIVE === "true");
+
+     const apiResponse = await sslcz.init(data);
+     const GatewayPageURL = apiResponse.GatewayPageURL;
+     return GatewayPageURL;
 }
+
 
 
 export default{
